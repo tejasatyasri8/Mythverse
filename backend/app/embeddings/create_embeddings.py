@@ -89,7 +89,8 @@ client.create_collection(
     },
     sparse_vectors_config={
         "sparse": SparseVectorParams(
-            # Using the IDF modifier is standard for BM25 search
+            # IDF modifier is required for BM25 to weight rare words properly
+            modifier=models.Modifier.IDF,
             index=models.SparseIndexParams(
                 on_disk=False,
             )

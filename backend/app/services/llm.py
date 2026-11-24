@@ -1,13 +1,19 @@
-import re
+import logging
 
-from groq import Groq
-from sqlalchemy.orm import Session
-
-from app.config import GROQ_API_KEY, MODEL_NAME
-from app.database.models import ChatHistory
+from app.config import MODEL_NAME
+from app.models.chat_models import HistoryItem
 from app.retriever.book_retriever import search_book
+from app.services.formatting import build_context, clean_llm_response
+from app.services.groq_client import client
 
-client = Groq(api_key=GROQ_API_KEY)
+logger = logging.getLogger(__name__)
+
+MAX_HISTORY_MESSAGES = 6
+TOP_K = 3
+
+
+class GenerationError(Exception):
+    """Raised when retrieval or the LLM fails, so the API can return a proper error status."""
 
 
 SYSTEM_MESSAGE = {
@@ -21,68 +27,42 @@ SYSTEM_MESSAGE = {
         "3. If the context is insufficient, clearly state that the selected scripture does not provide enough information.\n"
         "4. Keep explanations clear, concise, and beginner-friendly without using rigid or multi-section headings.\n"
         "5. If the user greets you (e.g., Hello, Namaste, Vanakkam, Hi, etc.) or offers a casual acknowledgment, respond warmly and briefly as a scripture assistant without forcing scripture verses into the greeting.\n"
-        "6. End with a short Key Takeaway summarizing the main lesson in one sentence when answering scripture questions."
-    )
+        "6. When you rely on a passage, cite it in square brackets using exactly the reference shown above that passage in the context, "
+        "for example [Bhagavad Gita 2:47] or [Genesis 1:1]. Never cite a reference that is not in the context.\n"
+        "7. End with a short Key Takeaway summarizing the main lesson in one sentence when answering scripture questions."
+    ),
 }
 
+GREETINGS = {"hi", "hello", "hey", "greetings", "namaste"}
 
-def build_context(verses):
-    context = ""
-
-    for verse in verses:
-        metadata = verse["metadata"]
-
-        context += (
-            f"Religion: {metadata['religion']}\n"
-            f"Book: {metadata['book']}\n"
-            f"Chapter: {metadata['chapter']}\n"
-            f"Verse: {metadata['verse']}\n\n"
-            f"{verse['text']}\n\n"
-            "--------------------\n\n"
-        )
-
-    return context
+GREETING_REPLY = (
+    "Hello! 🙏 I'm MythVerse, your scripture knowledge assistant. "
+    "Ask me anything about the scripture you selected and I'll answer from its verses."
+)
 
 
-def clean_llm_response(content):
-    """
-    Remove reasoning/thinking blocks and stray markdown code blocks
-    before returning the final answer to the user.
-    """
+def _history_messages(history: list[HistoryItem] | None) -> list[dict]:
+    return [
+        {"role": item.role, "content": item.content}
+        for item in (history or [])[-MAX_HISTORY_MESSAGES:]
+    ]
 
-    if not content:
-        return ""
 
-    # Remove <think>...</think>
-    content = re.sub(
-        r"<think>.*?</think>",
-        "",
-        content,
-        flags=re.DOTALL | re.IGNORECASE
+def _ask_llm(messages: list[dict]) -> str:
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=messages,
     )
 
-    # Remove any unclosed <think> block just in case
-    content = re.sub(
-        r"<think>.*$",
-        "",
-        content,
-        flags=re.DOTALL | re.IGNORECASE
-    )
+    answer = clean_llm_response(response.choices[0].message.content)
 
-    # Remove stray markdown code blocks
-    content = re.sub(
-        r"```.*?```",
-        "",
-        content,
-        flags=re.DOTALL
-    )
+    if not answer:
+        raise GenerationError("The model returned an empty answer")
 
-    return content.strip()
+    return answer
 
 
 def generate_response(
-    db: Session,
-    session_id: str,
     user_message: str,
     mode: str,
 
@@ -95,67 +75,38 @@ def generate_response(
     second_religion: str | None = None,
     second_book: str | None = None,
 
-    history: list | None = None
-):
+    history: list[HistoryItem] | None = None,
+) -> dict:
+    """Retrieve passages, ask the LLM, and return {"answer": str, "sources": list}.
+
+    The caller (routes/chat.py) has already validated that the scripture fields
+    needed for the chosen mode are present.
+    Raises GenerationError if retrieval or the LLM fails.
+    """
+
+    if user_message.strip().lower().strip("!. ") in GREETINGS:
+        return {"answer": GREETING_REPLY, "sources": []}
+
     try:
-        # Catch simple casual greetings immediately
-        cleaned_msg = user_message.strip().lower()
-
-        if cleaned_msg in ["hi", "hello", "hey", "greetings"]:
-            return {
-                "answer": (
-                    "Hello! 🙏 I'm MythVerse, your scripture knowledge assistant. "
-                    "Feel free to ask any questions about the Bhagavad Gita "
-                    "or other texts you'd like to explore."
-                ),
-                "sources": []
-            }
-
-        history = history or []
-        history = history[-6:]
+        messages: list = [SYSTEM_MESSAGE, *_history_messages(history)]
 
         # =================================
         # SINGLE MODE
         # =================================
 
         if mode == "single":
-
-            # Make sure values exist before calling search_book
-            if not religion or not holy_book:
-                return {
-                    "answer": "Please select a religion and holy book.",
-                    "sources": []
-                }
-
             verses = search_book(
                 query=user_message,
                 religion=religion,
                 book=holy_book,
-                top_k=3
+                top_k=TOP_K,
             )
 
             if not verses:
                 return {
-                    "answer": (
-                        "I couldn't find relevant teachings in "
-                        "the selected scripture."
-                    ),
-                    "sources": []
+                    "answer": "I couldn't find relevant teachings in the selected scripture.",
+                    "sources": [],
                 }
-
-            context = build_context(verses)
-
-            # Explicitly use a generic list so Pylance
-            # doesn't infer the wrong message type
-            messages: list = [SYSTEM_MESSAGE]
-
-            for chat in history:
-                messages.append(
-                    {
-                        "role": chat["role"],
-                        "content": chat["content"]
-                    }
-                )
 
             messages.append(
                 {
@@ -164,165 +115,70 @@ def generate_response(
                         f"Religion: {religion}\n"
                         f"Holy Book: {holy_book}\n\n"
                         f"Scripture Context:\n"
-                        f"{context}\n"
+                        f"{build_context(verses)}\n\n"
                         f"Question:\n"
                         f"{user_message}"
-                    )
+                    ),
                 }
             )
 
-            response = client.chat.completions.create(
-                model=MODEL_NAME,
-                messages=messages
-            )
-
-            answer = clean_llm_response(
-                response.choices[0].message.content
-            )
-
-            return {
-                "answer": answer,
-                "sources": verses
-            }
+            return {"answer": _ask_llm(messages), "sources": verses}
 
         # =================================
         # COMPARE MODE
         # =================================
 
-        if mode == "compare":
+        first_verses = search_book(
+            query=user_message,
+            religion=first_religion,
+            book=first_book,
+            top_k=TOP_K,
+        )
 
-            # Make sure all four values exist
-            if (
-                not first_religion
-                or not first_book
-                or not second_religion
-                or not second_book
-            ):
-                return {
-                    "answer": (
-                        "Please select both scriptures before "
-                        "starting the comparison."
-                    ),
-                    "sources": []
-                }
+        second_verses = search_book(
+            query=user_message,
+            religion=second_religion,
+            book=second_book,
+            top_k=TOP_K,
+        )
 
-            # -----------------------------
-            # FIRST SCRIPTURE
-            # -----------------------------
-
-            first_verses = search_book(
-                query=user_message,
-                religion=first_religion,
-                book=first_book,
-                top_k=3
-            )
-
-            # -----------------------------
-            # SECOND SCRIPTURE
-            # -----------------------------
-
-            second_verses = search_book(
-                query=user_message,
-                religion=second_religion,
-                book=second_book,
-                top_k=3
-            )
-
-            # -----------------------------
-            # No results
-            # -----------------------------
-
-            if not first_verses and not second_verses:
-                return {
-                    "answer": (
-                        "I couldn't find relevant teachings in "
-                        "either selected scripture."
-                    ),
-                    "sources": []
-                }
-
-            # -----------------------------
-            # Build contexts
-            # -----------------------------
-
-            first_context = build_context(first_verses)
-            second_context = build_context(second_verses)
-
-            # -----------------------------
-            # Messages
-            # -----------------------------
-
-            messages: list = [SYSTEM_MESSAGE]
-
-            for chat in history:
-                messages.append(
-                    {
-                        "role": chat["role"],
-                        "content": chat["content"]
-                    }
-                )
-
-            comparison_prompt = (
-                f"FIRST SCRIPTURE\n"
-                f"Religion: {first_religion}\n"
-                f"Book: {first_book}\n\n"
-                f"Context:\n"
-                f"{first_context}\n\n"
-
-                f"========================================\n\n"
-
-                f"SECOND SCRIPTURE\n"
-                f"Religion: {second_religion}\n"
-                f"Book: {second_book}\n\n"
-                f"Context:\n"
-                f"{second_context}\n\n"
-
-                f"========================================\n\n"
-
-                f"Question:\n"
-                f"{user_message}\n\n"
-
-                "Compare the two scriptures using ONLY "
-                "the contexts provided above."
-            )
-
-            messages.append(
-                {
-                    "role": "user",
-                    "content": comparison_prompt
-                }
-            )
-
-            response = client.chat.completions.create(
-                model=MODEL_NAME,
-                messages=messages
-            )
-
-            answer = clean_llm_response(
-                response.choices[0].message.content
-            )
-
-            all_sources = first_verses + second_verses
-
+        if not first_verses and not second_verses:
             return {
-                "answer": answer,
-                "sources": all_sources
+                "answer": "I couldn't find relevant teachings in either selected scripture.",
+                "sources": [],
             }
 
-        # =================================
-        # INVALID MODE
-        # =================================
+        messages.append(
+            {
+                "role": "user",
+                "content": (
+                    f"FIRST SCRIPTURE\n"
+                    f"Religion: {first_religion}\n"
+                    f"Book: {first_book}\n\n"
+                    f"Context:\n"
+                    f"{build_context(first_verses)}\n\n"
+                    f"========================================\n\n"
+                    f"SECOND SCRIPTURE\n"
+                    f"Religion: {second_religion}\n"
+                    f"Book: {second_book}\n\n"
+                    f"Context:\n"
+                    f"{build_context(second_verses)}\n\n"
+                    f"========================================\n\n"
+                    f"Question:\n"
+                    f"{user_message}\n\n"
+                    "Compare the two scriptures using ONLY the contexts provided above."
+                ),
+            }
+        )
 
         return {
-            "answer": "Invalid chat mode.",
-            "sources": []
+            "answer": _ask_llm(messages),
+            "sources": first_verses + second_verses,
         }
 
-    except Exception as e:
+    except GenerationError:
+        raise
 
-        print("LLM Error:", e)
-
-        return {
-            "answer": "Sorry, I couldn't generate a response right now.",
-            "sources": []
-        }
+    except Exception as error:
+        logger.exception("Response generation failed")
+        raise GenerationError(str(error)) from error

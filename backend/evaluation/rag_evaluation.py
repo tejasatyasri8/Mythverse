@@ -1,10 +1,48 @@
+"""Retrieval evaluation for MythVerse.
+
+Compares retrieval set-ups on the same question set:
+
+    dense        question -> dense vector search
+    hyde         HyDE passage -> dense vector search        (what the app did before)
+    hybrid       question -> dense + BM25, fused with RRF
+    hybrid+hyde  HyDE passage (dense) + question (BM25), fused with RRF
+    dense+rerank   dense search, then a cross-encoder re-scores the top candidates
+    hybrid+rerank  hybrid search, then the cross-encoder re-scores the top candidates
+
+Run from the backend/ folder:
+
+    python -m evaluation.rag_evaluation                       # all four
+    python -m evaluation.rag_evaluation --configs dense,hyde  # a subset
+    python -m evaluation.rag_evaluation --limit 20            # quick smoke test
+
+HyDE passages are cached in evaluation/results/hyde_cache.json so the LLM is
+called only once per question, no matter how many configurations you compare.
+Results are written to evaluation/results/latest.md and latest.json.
+"""
+
+import argparse
 import json
 import re
+from pathlib import Path
 
-from app.retriever.book_retriever import search_book
+from app.retriever.book_retriever import generate_hypothetical_document, search_book
 
+EVAL_DIR = Path(__file__).resolve().parent
+DATASET_PATH = EVAL_DIR / "rag_dataset.json"
+RESULTS_DIR = EVAL_DIR / "results"
+HYDE_CACHE_PATH = RESULTS_DIR / "hyde_cache.json"
 
-DATASET_PATH = "evaluation/rag_dataset.json"
+TOP_K = 100
+CUTOFFS = (1, 3, 5, 10, 100)
+
+CONFIGS = {
+    "dense": {"mode": "dense", "use_hyde": False},
+    "hyde": {"mode": "dense", "use_hyde": True},
+    "hybrid": {"mode": "hybrid", "use_hyde": False},
+    "hybrid+hyde": {"mode": "hybrid", "use_hyde": True},
+    "dense+rerank": {"mode": "dense", "use_hyde": False, "rerank": True},
+    "hybrid+rerank": {"mode": "hybrid", "use_hyde": False, "rerank": True},
+}
 
 
 def normalize(text):
@@ -26,21 +64,12 @@ def reference_matches(result, expected_reference):
     # Bhagavad Gita
     if book == "Bhagavad Gita":
 
-        match = re.search(
-            r"(\d+):(\d+)",
-            expected_reference,
-        )
+        match = re.search(r"(\d+):(\d+)", expected_reference)
 
         if not match:
             return False
 
-        expected_chapter = match.group(1)
-        expected_verse = match.group(2)
-
-        return (
-            chapter == expected_chapter
-            and verse == expected_verse
-        )
+        return chapter == match.group(1) and verse == match.group(2)
 
     # Bible
     if book == "Bible":
@@ -50,171 +79,157 @@ def reference_matches(result, expected_reference):
         if not reference:
             return False
 
-        actual_reference = normalize(
-            str(reference)
-        )
+        actual_reference = re.sub(r"^psalm\b", "psalms", normalize(str(reference)))
+        expected = re.sub(r"^psalm\b", "psalms", normalize(expected_reference))
 
-        expected_reference = normalize(
-            expected_reference
-        )
-
-        actual_reference = re.sub(
-            r"^psalm\b",
-            "psalms",
-            actual_reference,
-        )
-
-        expected_reference = re.sub(
-            r"^psalm\b",
-            "psalms",
-            expected_reference,
-        )
-
-        return (
-            actual_reference
-            == expected_reference
-        )
+        return actual_reference == expected
 
     return False
 
 
-def evaluate_question(item, top_k=100):
-
-    results = search_book(
-        query=item["question"],
-        religion=item["religion"],
-        book=item["book"],
-        top_k=top_k,
-    )
-
-    expected_references = item.get(
-        "expected_references"
-    )
+def get_expected_references(item):
+    expected_references = item.get("expected_references")
 
     if expected_references is None:
+        expected_reference = item.get("expected_reference")
 
-        expected_reference = item.get(
-            "expected_reference"
-        )
-
-        if expected_reference is not None:
-            expected_references = [
-                expected_reference
-            ]
-
-        else:
+        if expected_reference is None:
             raise KeyError(
-                "Dataset must contain "
-                "'expected_references' "
-                "or 'expected_reference'"
+                "Dataset must contain 'expected_references' or 'expected_reference'"
             )
 
-    first_hit_rank = None
+        expected_references = [expected_reference]
 
-    for rank, result in enumerate(
-        results,
-        start=1,
-    ):
+    return expected_references
 
-        matched = any(
-            reference_matches(
-                result,
-                expected,
-            )
-            for expected in expected_references
+
+def load_hyde_cache():
+    if HYDE_CACHE_PATH.exists():
+        return json.loads(HYDE_CACHE_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
+def save_hyde_cache(cache):
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    HYDE_CACHE_PATH.write_text(
+        json.dumps(cache, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+def get_hyde_text(item, cache):
+    key = f"{item['religion']}|{item['book']}|{item['question']}"
+
+    if key not in cache:
+        cache[key] = generate_hypothetical_document(
+            item["question"], item["religion"], item["book"]
+        )
+        save_hyde_cache(cache)
+
+    return cache[key]
+
+
+def first_hit_rank(results, expected_references):
+    for rank, result in enumerate(results, start=1):
+        if any(reference_matches(result, expected) for expected in expected_references):
+            return rank
+    return None
+
+
+def evaluate_config(dataset, name, settings, hyde_cache):
+    hits = {cutoff: 0 for cutoff in CUTOFFS}
+    reciprocal_rank_sum = 0.0
+
+    for index, item in enumerate(dataset, start=1):
+        hyde_text = get_hyde_text(item, hyde_cache) if settings["use_hyde"] else None
+
+        results = search_book(
+            query=item["question"],
+            religion=item["religion"],
+            book=item["book"],
+            top_k=TOP_K,
+            mode=settings["mode"],
+            use_hyde=settings["use_hyde"],
+            hyde_text=hyde_text,
+            rerank=settings.get("rerank", False),
         )
 
-        if matched:
-            first_hit_rank = rank
-            break
+        rank = first_hit_rank(results, get_expected_references(item))
 
-    return first_hit_rank, results, expected_references
+        if rank is not None:
+            for cutoff in CUTOFFS:
+                if rank <= cutoff:
+                    hits[cutoff] += 1
+            reciprocal_rank_sum += 1 / rank
 
-
-def main():
-
-    with open(
-        DATASET_PATH,
-        "r",
-        encoding="utf-8",
-    ) as file:
-
-        dataset = json.load(file)
+        print(f"[{name}] {index}/{len(dataset)}", end="\r")
 
     total = len(dataset)
 
-    hits_at_1 = 0
-    hits_at_3 = 0
-    hits_at_5 = 0
-    hits_at_10 = 0
-    hits_at_100 = 0
+    return {
+        "config": name,
+        "questions": total,
+        **{f"recall@{cutoff}": hits[cutoff] / total for cutoff in CUTOFFS},
+        "mrr": reciprocal_rank_sum / total,
+    }
 
-    reciprocal_rank_sum = 0
 
-    for item in dataset:
+def to_markdown(rows):
+    header = "| Config | Recall@1 | Recall@3 | Recall@5 | Recall@10 | Recall@100 | MRR |"
+    divider = "|---|---|---|---|---|---|---|"
 
-        rank, results, expected_references = (
-            evaluate_question(
-                item,
-                top_k=100,
-            )
+    lines = [header, divider]
+
+    for row in rows:
+        lines.append(
+            f"| {row['config']} "
+            f"| {row['recall@1']:.1%} "
+            f"| {row['recall@3']:.1%} "
+            f"| {row['recall@5']:.1%} "
+            f"| {row['recall@10']:.1%} "
+            f"| {row['recall@100']:.1%} "
+            f"| {row['mrr']:.3f} |"
         )
 
-        if rank is not None:
+    return "\n".join(lines)
 
-            if rank <= 1:
-                hits_at_1 += 1
 
-            if rank <= 3:
-                hits_at_3 += 1
+def main():
+    parser = argparse.ArgumentParser(description="MythVerse retrieval evaluation")
+    parser.add_argument(
+        "--configs",
+        default=",".join(CONFIGS),
+        help=f"comma separated, from: {', '.join(CONFIGS)}",
+    )
+    parser.add_argument("--limit", type=int, default=None, help="only use the first N questions")
+    args = parser.parse_args()
 
-            if rank <= 5:
-                hits_at_5 += 1
+    names = [name.strip() for name in args.configs.split(",") if name.strip()]
+    unknown = [name for name in names if name not in CONFIGS]
+    if unknown:
+        parser.error(f"unknown config(s): {', '.join(unknown)}")
 
-            if rank <= 10:
-                hits_at_10 += 1
+    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+    if args.limit:
+        dataset = dataset[: args.limit]
 
-            if rank <= 100:
-                hits_at_100 += 1
+    hyde_cache = load_hyde_cache()
 
-            reciprocal_rank_sum += 1 / rank
+    rows = [
+        evaluate_config(dataset, name, CONFIGS[name], hyde_cache)
+        for name in names
+    ]
+
+    table = to_markdown(rows)
 
     print("\n")
-    print("=" * 80)
-    print("MYTHVERSE RAG EVALUATION")
-    print("=" * 80)
+    print(f"MYTHVERSE RETRIEVAL EVALUATION ({len(dataset)} questions)")
+    print(table)
 
-    print(f"Questions: {total}")
-
-    print(
-        f"Recall@1:   "
-        f"{hits_at_1 / total * 100:.2f}%"
-    )
-
-    print(
-        f"Recall@3:   "
-        f"{hits_at_3 / total * 100:.2f}%"
-    )
-
-    print(
-        f"Recall@5:   "
-        f"{hits_at_5 / total * 100:.2f}%"
-    )
-
-    print(
-        f"Recall@10:  "
-        f"{hits_at_10 / total * 100:.2f}%"
-    )
-
-    print(
-        f"Recall@100: "
-        f"{hits_at_100 / total * 100:.2f}%"
-    )
-
-    print(
-        f"MRR:        "
-        f"{reciprocal_rank_sum / total:.4f}"
-    )
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (RESULTS_DIR / "latest.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    (RESULTS_DIR / "latest.md").write_text(table + "\n", encoding="utf-8")
+    print(f"\nSaved to {RESULTS_DIR}")
 
 
 if __name__ == "__main__":

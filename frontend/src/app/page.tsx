@@ -14,10 +14,10 @@ import CompareSelection from "./components/selection/compareselection";
 import ChatHeader from "./components/chat/ChatHeader";
 import ChatMessages from "./components/chat/chatmessages";
 import ChatInput from "./components/chat/ChatInput";
-import LoadingBubble from "./components/chat/loadingbubble";
 
 import useSelection from "./hooks/useSelection";
 import useChat from "./hooks/useChat";
+import { warmUpBackend } from "./services/api";
 
 
 
@@ -82,8 +82,6 @@ function handleReligion(value:any){
 
 function handleBook(value:any){
 
-console.log("Religion name:", religion?.name);
-console.log("Book name:", value?.name);
 chat.resetChat();
 setBook(value);
 
@@ -131,6 +129,11 @@ useEffect(() => {
     router.push("/login");
   }
 }, [status, router]);
+
+// Wake the (free-tier) backend while the user is still choosing a scripture
+useEffect(() => {
+  warmUpBackend();
+}, []);
 
 if (status === "loading" || status === "unauthenticated") {
   return (
@@ -300,23 +303,17 @@ flex-col
 
 messages={chat.messages}
 
+loading={chat.loading}
+
 />
-
-
-
-{
-
-chat.loading &&
-
-<LoadingBubble/>
-
-}
 
 
 
 <ChatInput
 
 onSend={chat.sendMessage}
+
+disabled={chat.loading}
 
 />
 

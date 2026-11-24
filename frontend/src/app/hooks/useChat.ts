@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Message } from "../types/chat";
+import { ChatRequest, Message } from "../types/chat";
 import { sendChatMessage } from "../services/api";
 
 interface Scripture {
@@ -13,6 +13,14 @@ interface Scripture {
         name?: string;
     } | string;
 }
+
+const WELCOME_MESSAGE: Message = {
+    role: "assistant",
+    content: "Welcome to MythVerse 🙏 Ask anything about scriptures.",
+    isWelcome: true
+};
+
+const MAX_HISTORY_MESSAGES = 6;
 
 function getName(value: any): string | undefined {
     if (!value) return undefined;
@@ -31,13 +39,7 @@ export default function useChat(
     firstScripture?: Scripture | null,
     secondScripture?: Scripture | null
 ) {
-    const [messages, setMessages] = useState<Message[]>([
-        {
-            role: "assistant",
-            content:
-                "Welcome to MythVerse 🙏 Ask anything about scriptures."
-        }
-    ]);
+    const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
 
     const [loading, setLoading] = useState(false);
 
@@ -46,51 +48,43 @@ export default function useChat(
     );
 
     function resetChat() {
-        setMessages([
-            {
-                role: "assistant",
-                content:
-                    "Welcome to MythVerse 🙏 Ask anything about scriptures."
-            }
-        ]);
-
+        setMessages([WELCOME_MESSAGE]);
         setSessionId(crypto.randomUUID());
         setLoading(false);
     }
 
     async function sendMessage(text: string) {
+        // Ignore sends while a reply is still on its way
+        if (loading) return;
+
         const userMessage: Message = {
             role: "user",
             content: text
         };
 
-        setMessages(prev => [
-            ...prev,
-            userMessage
-        ]);
+        // The welcome text and error bubbles are UI only: never send them to the model.
+        // Only role + content go to the backend (it rejects anything else it does not know).
+        const history = messages
+            .filter(message => !message.isWelcome && !message.isError)
+            .slice(-MAX_HISTORY_MESSAGES)
+            .map(({ role, content }) => ({ role, content }));
+
+        setMessages(prev => [...prev, userMessage]);
 
         setLoading(true);
 
         try {
-            let requestData: any = {
+            const requestData: ChatRequest = {
                 message: text,
                 session_id: sessionId,
-                mode: mode || "single",
-                history: messages.slice(-6)
+                mode: mode === "compare" ? "compare" : "single",
+                history
             };
-
-            // -----------------------------
-            // SINGLE MODE
-            // -----------------------------
 
             if (mode === "single") {
                 requestData.religion = getName(religion);
                 requestData.holy_book = getName(book);
             }
-
-            // -----------------------------
-            // COMPARE MODE
-            // -----------------------------
 
             if (mode === "compare") {
                 requestData.first_religion =
@@ -106,18 +100,14 @@ export default function useChat(
                     getName(secondScripture?.book);
             }
 
-            console.log(
-                "Sending chat request:",
-                requestData
-            );
-
             const data = await sendChatMessage(requestData);
 
             setMessages(prev => [
                 ...prev,
                 {
                     role: "assistant",
-                    content: data.reply
+                    content: data.reply,
+                    sources: data.sources ?? []
                 }
             ]);
 
@@ -128,7 +118,10 @@ export default function useChat(
                 {
                     role: "assistant",
                     content:
-                        "Error: " + String(error)
+                        error instanceof Error
+                            ? error.message
+                            : "Something went wrong. Please try again.",
+                    isError: true
                 }
             ]);
 

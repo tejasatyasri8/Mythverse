@@ -1,4 +1,27 @@
+export interface SourceMetadata {
+    religion?: string | null;
+    book?: string | null;
+    chapter?: number | string | null;
+    verse?: number | string | null;
+    reference?: string | null;
+}
+
+export interface Source {
+    text: string;
+    metadata: SourceMetadata;
+    score?: number | null;
+}
+
 export interface Message {
+    role: "user" | "assistant";
+    content: string;
+    sources?: Source[];
+    isError?: boolean;
+    isWelcome?: boolean;
+}
+
+// What the backend accepts as history (no sources / flags)
+export interface HistoryMessage {
     role: "user" | "assistant";
     content: string;
 }
@@ -19,10 +42,10 @@ export interface ChatRequest {
     second_religion?: string;
     second_book?: string;
 
-    history?: Message[];
+    history?: HistoryMessage[];
 }
 
 export interface ChatResponse {
     reply: string;
-    sources?: any[];
+    sources?: Source[];
 }

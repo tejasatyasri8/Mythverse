@@ -1,21 +1,52 @@
-from fastapi import APIRouter, Depends, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.models.chat_models import ChatRequest
+from app.config import RATE_LIMIT_PER_MINUTE
 from app.database.database import get_db
 from app.database.models import ChatHistory
-from app.services.llm import generate_response
+from app.models.chat_models import ChatRequest, ChatResponse
+from app.services.llm import GenerationError, generate_response
+from app.services.rate_limiter import RateLimiter, client_ip
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+limiter = RateLimiter(limit=RATE_LIMIT_PER_MINUTE, window_seconds=60)
 
-@router.post("/")
+
+def enforce_rate_limit(request: Request):
+    ip = client_ip(
+        request.headers.get("x-forwarded-for"),
+        request.client.host if request.client else None,
+    )
+
+    if not limiter.allow(ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Please wait a minute and try again.",
+        )
+
+
+@router.post(
+    "/",
+    response_model=ChatResponse,
+    dependencies=[Depends(enforce_rate_limit)],
+)
 def chat(
     request: ChatRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    print("========== CHAT REQUEST ==========")
-    print(request)
+    # Log metadata only, never the user's message text.
+    logger.info(
+        "chat request: mode=%s session=%s message_chars=%d history=%d",
+        request.mode,
+        request.session_id,
+        len(request.message),
+        len(request.history),
+    )
 
     # ---------------------------------
     # Validate SINGLE mode
@@ -26,7 +57,7 @@ def chat(
         if not request.religion or not request.holy_book:
             raise HTTPException(
                 status_code=400,
-                detail="Please select religion and holy book"
+                detail="Please select religion and holy book",
             )
 
     # ---------------------------------
@@ -38,66 +69,69 @@ def chat(
         if not request.first_religion or not request.first_book:
             raise HTTPException(
                 status_code=400,
-                detail="First scripture is missing"
+                detail="First scripture is missing",
             )
 
         if not request.second_religion or not request.second_book:
             raise HTTPException(
                 status_code=400,
-                detail="Second scripture is missing"
+                detail="Second scripture is missing",
             )
 
     # ---------------------------------
     # Generate response
     # ---------------------------------
 
-    ai_response = generate_response(
-        db=db,
-        session_id=request.session_id,
-        user_message=request.message,
-        mode=request.mode,
+    try:
+        ai_response = generate_response(
+            user_message=request.message,
+            mode=request.mode,
 
-        religion=request.religion,
-        holy_book=request.holy_book,
+            religion=request.religion,
+            holy_book=request.holy_book,
 
-        first_religion=request.first_religion,
-        first_book=request.first_book,
+            first_religion=request.first_religion,
+            first_book=request.first_book,
 
-        second_religion=request.second_religion,
-        second_book=request.second_book,
+            second_religion=request.second_religion,
+            second_book=request.second_book,
 
-        history=request.history
-    )
+            history=request.history,
+        )
+
+    except GenerationError:
+        # Nothing is saved to the database when generation fails.
+        raise HTTPException(
+            status_code=503,
+            detail="MythVerse couldn't generate an answer right now. Please try again in a moment.",
+        )
 
     answer = ai_response["answer"]
     sources = ai_response["sources"]
 
     # ---------------------------------
-    # Save user message
+    # Save the exchange
     # ---------------------------------
 
-    user_message = ChatHistory(
-        session_id=request.session_id,
-        role="user",
-        content=request.message
+    db.add(
+        ChatHistory(
+            session_id=request.session_id,
+            role="user",
+            content=request.message,
+        )
     )
 
-    # ---------------------------------
-    # Save assistant message
-    # ---------------------------------
-
-    assistant_message = ChatHistory(
-        session_id=request.session_id,
-        role="assistant",
-        content=answer
+    db.add(
+        ChatHistory(
+            session_id=request.session_id,
+            role="assistant",
+            content=answer,
+        )
     )
-
-    db.add(user_message)
-    db.add(assistant_message)
 
     db.commit()
 
     return {
         "reply": answer,
-        "sources": sources
+        "sources": sources,
     }

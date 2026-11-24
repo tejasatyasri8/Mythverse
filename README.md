@@ -59,8 +59,8 @@ Users can select a religion and scripture, ask questions, and receive responses 
                                     │
                                     ▼
                          ┌─────────────────────┐
-                         │  Query Embedding    │
-                         │  Qdrant Inference   │
+                         │  HyDE + Embedding   │
+                         │  MiniLM-L6-v2       │
                          └──────────┬──────────┘
                                     │
                                     ▼
@@ -98,11 +98,11 @@ MythVerse uses a retrieval-first architecture rather than sending the user's que
 User Question
       │
       ▼
-Qdrant Cloud Inference
+HyDE query expansion (Groq)
       │
-      │  Query Embedding
+      │  all-MiniLM-L6-v2 embedding
       ▼
-Qdrant Semantic Search
+Qdrant Search (dense, or hybrid dense + BM25 with RRF)
       │
       ├── Religion Filter
       │
@@ -227,7 +227,8 @@ More scripture collections can be added using the same data-processing and embed
 
 * Retrieval-Augmented Generation
 * Semantic vector search
-* Qdrant inference
+* HyDE query expansion
+* Optional hybrid search (dense + BM25, Reciprocal Rank Fusion)
 * `sentence-transformers/all-MiniLM-L6-v2`
 * Groq API
 
@@ -395,7 +396,25 @@ API documentation:
 http://127.0.0.1:8000/docs
 ```
 
+Copy `backend/.env.example` to `backend/.env` and fill in your keys.
+
+Run the unit tests:
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Run the backend in Docker (CPU-only PyTorch image):
+
+```bash
+docker build -t mythverse-backend ./backend
+docker run --env-file backend/.env -p 8000:8000 mythverse-backend
+```
+
 ### Frontend
+
+Copy `frontend/.env.example` to `frontend/.env.local` and fill it in.
 
 ```bash
 cd frontend
@@ -411,13 +430,27 @@ http://localhost:3000
 
 ---
 
+## 📈 Retrieval Evaluation
+
+`backend/evaluation/rag_evaluation.py` compares four retrieval set-ups
+(`dense`, `hyde`, `hybrid`, `hybrid+hyde`) on the question set in
+`backend/evaluation/rag_dataset.json` and reports Recall@k and MRR.
+
+```bash
+cd backend
+python -m evaluation.rag_evaluation
+```
+
+Latest results (`backend/evaluation/results/latest.md`):
+
+<!-- Paste the table from latest.md here after running the evaluation. -->
+
+---
+
 ## 🔮 Future Improvements
 
 * Add more scripture collections
-* Add verse citations directly to responses
-* Improve retrieval ranking and reranking
-* Add automated RAG evaluation
-* Add retrieval precision/recall metrics
+* Add a cross-encoder reranker
 * Add multilingual support
 * Add streaming LLM responses
 * Improve long-term conversation memory
