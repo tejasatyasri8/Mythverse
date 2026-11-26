@@ -1,3 +1,7 @@
 -r requirements.txt
+# Only needed on your own computer: building the index (create_embeddings.py),
+# the optional cross-encoder reranker, and the tests. NOT installed on Render.
+sentence-transformers>=3.0.0
+torch>=2.0.0
 pytest>=8.0
 httpx>=0.27

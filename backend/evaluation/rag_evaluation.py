@@ -23,9 +23,11 @@ Results are written to evaluation/results/latest.md and latest.json.
 import argparse
 import json
 import re
+import time
 from pathlib import Path
 
-from app.retriever.book_retriever import generate_hypothetical_document, search_book
+from app.config import HYDE_MODEL
+from app.retriever.book_retriever import generate_hypothetical_document_strict, search_book
 
 EVAL_DIR = Path(__file__).resolve().parent
 DATASET_PATH = EVAL_DIR / "rag_dataset.json"
@@ -33,6 +35,10 @@ RESULTS_DIR = EVAL_DIR / "results"
 HYDE_CACHE_PATH = RESULTS_DIR / "hyde_cache.json"
 
 TOP_K = 100
+
+# Groq's free tier limits output tokens per minute, so HyDE calls are retried after a pause.
+MAX_HYDE_ATTEMPTS = 8
+HYDE_RETRY_WAIT_SECONDS = 20
 CUTOFFS = (1, 3, 5, 10, 100)
 
 CONFIGS = {
@@ -118,15 +124,38 @@ def save_hyde_cache(cache):
 
 
 def get_hyde_text(item, cache):
-    key = f"{item['religion']}|{item['book']}|{item['question']}"
+    # The model name is part of the key: passages written by one model are never
+    # reused when HYDE_MODEL changes, so no need to delete the cache by hand.
+    key = f"{HYDE_MODEL}|{item['religion']}|{item['book']}|{item['question']}"
 
-    if key not in cache:
-        cache[key] = generate_hypothetical_document(
-            item["question"], item["religion"], item["book"]
-        )
-        save_hyde_cache(cache)
+    cached = cache.get(key)
 
-    return cache[key]
+    # An entry equal to the question itself is a leftover from an earlier failed call
+    # (the old code cached the raw-query fallback), so it is regenerated.
+    if cached and cached != item["question"]:
+        return cached
+
+    for attempt in range(1, MAX_HYDE_ATTEMPTS + 1):
+        try:
+            text = generate_hypothetical_document_strict(
+                item["question"], item["religion"], item["book"]
+            )
+            cache[key] = text
+            save_hyde_cache(cache)
+            return text
+
+        except Exception as error:
+            print(
+                f"\nHyDE attempt {attempt}/{MAX_HYDE_ATTEMPTS} failed: "
+                f"{str(error)[:120]} -- waiting {HYDE_RETRY_WAIT_SECONDS}s"
+            )
+            time.sleep(HYDE_RETRY_WAIT_SECONDS)
+
+    # Never fall back silently: a fallback would make a "HyDE" row secretly a dense row.
+    raise RuntimeError(
+        "HyDE kept failing for: " + item["question"]
+        + ". Wait a few minutes and run again; passages already written are saved."
+    )
 
 
 def first_hit_rank(results, expected_references):
@@ -166,8 +195,11 @@ def evaluate_config(dataset, name, settings, hyde_cache):
 
     total = len(dataset)
 
+    label = f"{name} [{HYDE_MODEL}]" if settings["use_hyde"] else name
+
     return {
-        "config": name,
+        "config": label,
+        "hyde_model": HYDE_MODEL if settings["use_hyde"] else None,
         "questions": total,
         **{f"recall@{cutoff}": hits[cutoff] / total for cutoff in CUTOFFS},
         "mrr": reciprocal_rank_sum / total,
@@ -221,14 +253,18 @@ def main():
     ]
 
     table = to_markdown(rows)
+    uses_hyde = any(CONFIGS[name]["use_hyde"] for name in names)
+    note = f"HyDE model used for HyDE rows: {HYDE_MODEL}\n\n" if uses_hyde else ""
 
     print("\n")
     print(f"MYTHVERSE RETRIEVAL EVALUATION ({len(dataset)} questions)")
+    if note:
+        print(note.strip())
     print(table)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (RESULTS_DIR / "latest.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
-    (RESULTS_DIR / "latest.md").write_text(table + "\n", encoding="utf-8")
+    (RESULTS_DIR / "latest.md").write_text(note + table + "\n", encoding="utf-8")
     print(f"\nSaved to {RESULTS_DIR}")
 
 

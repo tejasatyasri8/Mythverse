@@ -9,7 +9,7 @@ from app.services.groq_client import client
 logger = logging.getLogger(__name__)
 
 MAX_HISTORY_MESSAGES = 6
-TOP_K = 3
+TOP_K = 5
 
 
 class GenerationError(Exception):

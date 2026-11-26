@@ -1,6 +1,7 @@
 [
   {
     "config": "dense",
+    "hyde_model": null,
     "questions": 100,
     "recall@1": 0.21,
     "recall@3": 0.32,
@@ -10,37 +11,41 @@
     "mrr": 0.31647029377495367
   },
   {
-    "config": "hyde",
+    "config": "hyde [qwen/qwen3.8-27b]",
+    "hyde_model": "qwen/qwen3.8-27b",
     "questions": 100,
-    "recall@1": 0.14,
-    "recall@3": 0.2,
-    "recall@5": 0.35,
-    "recall@10": 0.43,
-    "recall@100": 0.74,
-    "mrr": 0.2205431527237565
+    "recall@1": 0.3,
+    "recall@3": 0.4,
+    "recall@5": 0.47,
+    "recall@10": 0.59,
+    "recall@100": 0.79,
+    "mrr": 0.3850105965067591
   },
   {
     "config": "hybrid",
+    "hyde_model": null,
     "questions": 100,
-    "recall@1": 0.19,
+    "recall@1": 0.18,
     "recall@3": 0.38,
     "recall@5": 0.43,
     "recall@10": 0.57,
     "recall@100": 0.85,
-    "mrr": 0.30811368177178833
+    "mrr": 0.3033938687109979
   },
   {
-    "config": "hybrid+hyde",
+    "config": "hybrid+hyde [qwen/qwen3.8-27b]",
+    "hyde_model": "qwen/qwen3.8-27b",
     "questions": 100,
-    "recall@1": 0.15,
-    "recall@3": 0.32,
-    "recall@5": 0.36,
-    "recall@10": 0.51,
-    "recall@100": 0.8,
-    "mrr": 0.2617412067011739
+    "recall@1": 0.26,
+    "recall@3": 0.44,
+    "recall@5": 0.51,
+    "recall@10": 0.62,
+    "recall@100": 0.82,
+    "mrr": 0.3777249774026631
   },
   {
     "config": "dense+rerank",
+    "hyde_model": null,
     "questions": 100,
     "recall@1": 0.21,
     "recall@3": 0.33,
@@ -51,12 +56,13 @@
   },
   {
     "config": "hybrid+rerank",
+    "hyde_model": null,
     "questions": 100,
     "recall@1": 0.19,
     "recall@3": 0.3,
     "recall@5": 0.4,
     "recall@10": 0.58,
     "recall@100": 0.85,
-    "mrr": 0.2965535382740639
+    "mrr": 0.2965579056538263
   }
 ]

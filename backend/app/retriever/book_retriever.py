@@ -1,7 +1,6 @@
 import logging
 
 from qdrant_client import QdrantClient, models
-from sentence_transformers import SentenceTransformer
 
 from app.config import (
     HYDE_MODEL,
@@ -40,9 +39,18 @@ _reranker = None
 def get_dense_model():
     global _dense_model
     if _dense_model is None:
-        logger.info("Loading SentenceTransformer model into memory...")
-        _dense_model = SentenceTransformer("all-MiniLM-L6-v2")
+        # fastembed runs the SAME all-MiniLM-L6-v2 model through ONNX Runtime.
+        # It needs no PyTorch, which keeps memory low enough for Render's free 512 MB tier.
+        from fastembed import TextEmbedding
+
+        logger.info("Loading dense embedding model into memory...")
+        _dense_model = TextEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
     return _dense_model
+
+
+def embed_dense(text: str) -> list[float]:
+    """384-dim normalized embedding of one text (matches the vectors stored in Qdrant)."""
+    return next(iter(get_dense_model().embed([text]))).tolist()
 
 
 def get_sparse_model():
@@ -100,11 +108,11 @@ client = QdrantClient(
 # -----------------------------------
 # HyDE Generator
 # -----------------------------------
-def generate_hypothetical_document(query: str, religion: str, book: str) -> str:
+def generate_hypothetical_document_strict(query: str, religion: str, book: str) -> str:
     """Ask an LLM for a hypothetical passage in the style of the target book.
 
-    Embedding that passage often matches real verses better than embedding the
-    question. Falls back to the raw query if the LLM fails or returns nothing.
+    Raises an exception if the LLM call fails or returns nothing, so the caller
+    (e.g. the evaluation script) can retry instead of silently using the raw query.
     """
 
     system_prompt = (
@@ -116,25 +124,33 @@ def generate_hypothetical_document(query: str, religion: str, book: str) -> str:
         f"Output ONLY the passage."
     )
 
+    response = llm_client.chat.completions.create(
+        model=HYDE_MODEL,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": query},
+        ],
+        temperature=0.5,
+        max_tokens=600,
+    )
+
+    cleaned = clean_llm_response(response.choices[0].message.content)
+
+    if not cleaned:
+        # Reasoning models can spend all max_tokens "thinking" and return nothing.
+        raise ValueError("HyDE returned empty text")
+
+    return cleaned
+
+
+def generate_hypothetical_document(query: str, religion: str, book: str) -> str:
+    """Same as the strict version, but falls back to the raw query on any failure.
+
+    Used by the live app, where a failed HyDE call must not break the answer.
+    """
+
     try:
-        response = llm_client.chat.completions.create(
-            model=HYDE_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": query},
-            ],
-            temperature=0.5,
-            max_tokens=600,
-        )
-
-        cleaned = clean_llm_response(response.choices[0].message.content)
-
-        if not cleaned:
-            # Reasoning models can spend all max_tokens "thinking" and return nothing.
-            logger.warning("HyDE returned empty text; falling back to the raw query")
-            return query
-
-        return cleaned
+        return generate_hypothetical_document_strict(query, religion, book)
 
     except Exception as error:
         logger.warning("HyDE generation failed (%s); falling back to the raw query", error)
@@ -268,11 +284,7 @@ def search_book(
             else query
         )
 
-    dense_query = (
-        get_dense_model()
-        .encode(hyde_text, normalize_embeddings=True)
-        .tolist()
-    )
+    dense_query = embed_dense(hyde_text)
 
     query_filter = _build_filter(religion, book)
 
