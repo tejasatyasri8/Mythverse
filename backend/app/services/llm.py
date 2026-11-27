@@ -29,7 +29,7 @@ SYSTEM_MESSAGE = {
         "5. If the user greets you (e.g., Hello, Namaste, Vanakkam, Hi, etc.) or offers a casual acknowledgment, respond warmly and briefly as a scripture assistant without forcing scripture verses into the greeting.\n"
         "6. When you rely on a passage, cite it in square brackets using exactly the reference shown above that passage in the context, "
         "for example [Bhagavad Gita 2:47] or [Genesis 1:1]. Never cite a reference that is not in the context.\n"
-        "7. End with a short Key Takeaway summarizing the main lesson in one sentence when answering scripture questions."
+        "8. If the passages do not directly address the question, say so in one sentence, then give the closest principle. Never overstate what a verse says."
     ),
 }
 
