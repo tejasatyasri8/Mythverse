@@ -55,7 +55,7 @@ flowchart LR
 | LLM | Groq, `openai/gpt-oss-120b` | Fast inference, free tier, OpenAI-compatible API |
 | Storage | SQLAlchemy and SQLite | Zero-setup chat history |
 | Tests | pytest | 26 tests |
-| Deployment | Docker, Render (backend), Vercel (frontend) | Free tiers |
+| Deployment | Render (backend), Vercel (frontend) | Free tiers, deploy on every push to main |
 
 About 31,800 verses are indexed. Each is stored with `religion`, `book`, `chapter` and `verse` metadata, with payload indexes for fast filtering.
 
@@ -119,7 +119,6 @@ mythverse/
 │   ├── tests/                   # pytest
 │   ├── scripts/                 # download and convert scripture data
 │   ├── setup_cloud_indexes.py
-│   ├── Dockerfile
 │   ├── requirements.txt         # production
 │   └── requirements-dev.txt     # adds torch, sentence-transformers, pytest
 └── frontend/
@@ -209,17 +208,9 @@ python -m pytest
 
 26 tests cover request validation, text cleaning and formatting, citation context building, reranking order, and the rate limiter.
 
-## Docker
-
-```bash
-cd backend
-docker build -t mythverse-backend .
-docker run -p 8000:8000 --env-file .env mythverse-backend
-```
-
 ## Deployment
 
-- **Backend:** Render web service from the `backend` Dockerfile. Set the backend environment variables above in Render.
+- **Backend:** Render web service using the native Python runtime. Root directory `backend`, build command `pip install -r requirements.txt`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set the backend environment variables above in Render.
 - **Frontend:** Vercel project with `NEXT_PUBLIC_API_URL` pointing at the Render URL, plus the NextAuth and Google variables.
 - **Vector database:** Qdrant Cloud. Free clusters are deleted after a period of inactivity, so if the cluster disappears, create a new one and re-run the two indexing commands.
 - Pushing to `main` triggers a redeploy.
