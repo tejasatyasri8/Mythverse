@@ -24,7 +24,7 @@ def convert_bible():
         })
 
 
-    Path("data/processed").mkdir(
+    Path("data/christianity/processed").mkdir(
         exist_ok=True
     )
 

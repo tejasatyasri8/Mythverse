@@ -1,8 +1,8 @@
 import json
 
 
-INPUT_FILE = "data/raw/gita.jsonl"
-OUTPUT_FILE = "data/processed/bhagavad_gita.json"
+INPUT_FILE = "data/hinduism/raw/gita.jsonl"
+OUTPUT_FILE = "data/hinduism/processed/bhagavad_gita.json"
 
 
 processed = []

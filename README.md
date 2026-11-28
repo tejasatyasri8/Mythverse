@@ -129,6 +129,18 @@ mythverse/
         ├── services/api.ts      # the only file that calls the backend
         └── types/
 ```
+## Data
+
+Two scriptures are indexed, about 31,800 verses in total. The data is stored in the repo under `backend/data/`.
+
+| Scripture | Raw file | Processed file |
+| --- | --- | --- |
+| Bhagavad Gita | `data/hinduism/raw/gita.jsonl` | `data/hinduism/processed/bhagavad_gita.json` |
+| Bible | `data/christianity/raw/bible.csv` | `data/christianity/processed/bible.json` |
+
+**Pipeline:** `scripts/download_*.py` fetch the raw data, `scripts/convert_*.py` clean it into one JSON format (chapter, verse, text; the Gita also has Sanskrit, translation and meaning), and `app/embeddings/create_embeddings.py` turns each processed verse into a dense and a sparse vector and uploads it to Qdrant with `religion`, `book`, `chapter` and `verse` metadata.
+
+The processed files are enough to rebuild the index, so you normally only run `create_embeddings.py`.
 
 ## Run locally
 
