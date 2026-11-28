@@ -1,132 +1,67 @@
+"""Build a Qdrant collection from the processed scripture files.
+
+Run from the backend/ folder. Examples:
+
+    # same text and model as the live app, written to a NEW test collection
+    python -m app.embeddings.create_embeddings --collection mythverse_clean --text clean
+
+    # a different embedding model
+    python -m app.embeddings.create_embeddings --collection mythverse_bge \
+        --model BAAI/bge-small-en-v1.5 --text clean
+
+The live collection "mythverse" is protected: the script refuses to touch it
+unless you add --overwrite-live.
+
+--text clean     embed only the readable English (Gita translation, Bible verse text)
+--text template  embed the old labelled template (Sanskrit, Hindi meaning, labels)
+
+Whatever is embedded, the stored payload "text" stays the labelled template, so the
+app's display code (passage_for_display) keeps working unchanged.
+"""
+
+import argparse
 import json
-import pickle
+import os
+import uuid
 from pathlib import Path
 
-from qdrant_client import QdrantClient
-from qdrant_client.models import PointStruct
-from qdrant_client.models import Distance, VectorParams
-import uuid
-from sentence_transformers import SentenceTransformer
-from qdrant_client.models import SparseVectorParams
-from fastembed import SparseTextEmbedding
-from qdrant_client import QdrantClient, models
-from qdrant_client.models import PointStruct, Distance, VectorParams, SparseVectorParams
-
-# Paths
-BASE_DIR = Path(__file__).resolve().parents[2]
-
-GITA_PATH = (
-    BASE_DIR
-    / "data"
-    / "hinduism"
-    / "processed"
-    / "bhagavad_gita.json"
-)
-
-BIBLE_PATH = (
-    BASE_DIR
-    / "data"
-    / "christianity"
-    / "processed"
-    / "bible.json"
-)
-
-
-VECTORSTORE_DIR = BASE_DIR / "app" / "vectorstore"
-
-INDEX_PATH = VECTORSTORE_DIR / "mythverse.index"
-DOCUMENTS_PATH = VECTORSTORE_DIR / "documents.pkl"
-METADATA_PATH = VECTORSTORE_DIR / "metadata.pkl"
-
-
-VECTORSTORE_DIR.mkdir(
-    parents=True,
-    exist_ok=True
-)
-
-
-# Load embedding model
-model = SentenceTransformer("all-MiniLM-L6-v2")
-import os
 from dotenv import load_dotenv
+from fastembed import SparseTextEmbedding, TextEmbedding
+from qdrant_client import QdrantClient, models
 
 load_dotenv()
 
-client = QdrantClient(
-    url=os.getenv("QDRANT_URL"),
-    api_key=os.getenv("QDRANT_API_KEY"),
-    timeout=120,
-)
-sparse_model = SparseTextEmbedding(
-    model_name="Qdrant/bm25"
-)
+BASE_DIR = Path(__file__).resolve().parents[2]
+GITA_PATH = BASE_DIR / "data" / "hinduism" / "processed" / "bhagavad_gita.json"
+BIBLE_PATH = BASE_DIR / "data" / "christianity" / "processed" / "bible.json"
 
-COLLECTION_NAME = "mythverse"
+LIVE_COLLECTION = "mythverse"
+BATCH_SIZE = 256
 
-# Create collection if not exists
 
-collections = client.get_collections().collections
-
-existing = [c.name for c in collections]
-
-if COLLECTION_NAME in existing:
-
-    client.delete_collection(
-        collection_name=COLLECTION_NAME
+def parse_args():
+    parser = argparse.ArgumentParser(description="Build a MythVerse Qdrant collection")
+    parser.add_argument("--collection", required=True, help="name of the collection to (re)create")
+    parser.add_argument(
+        "--model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+        help="fastembed dense model, e.g. BAAI/bge-small-en-v1.5",
     )
-
-    print("Existing collection deleted.")
-
-
-
-client.create_collection(
-    collection_name=COLLECTION_NAME,
-    vectors_config={
-        "dense": VectorParams(
-            size=384,
-            distance=Distance.COSINE
-        )
-    },
-    sparse_vectors_config={
-        "sparse": SparseVectorParams(
-            # IDF modifier is required for BM25 to weight rare words properly
-            modifier=models.Modifier.IDF,
-            index=models.SparseIndexParams(
-                on_disk=False,
-            )
-        )
-    }
-)
-
-print("Collection created.")
-client.create_payload_index(
-    collection_name=COLLECTION_NAME,
-    field_name="religion",
-    field_schema=models.PayloadSchemaType.KEYWORD,
-)
-
-client.create_payload_index(
-    collection_name=COLLECTION_NAME,
-    field_name="book",
-    field_schema=models.PayloadSchemaType.KEYWORD,
-)
-
-print("Payload indexes created.")
-documents = []
-metadata = []
+    parser.add_argument("--text", choices=["clean", "template"], default="clean")
+    parser.add_argument(
+        "--overwrite-live",
+        action="store_true",
+        help="allow deleting and rebuilding the live 'mythverse' collection",
+    )
+    return parser.parse_args()
 
 
-# -------------------------
-# Load Bhagavad Gita
-# -------------------------
-
-with open(GITA_PATH, "r", encoding="utf-8") as file:
-    gita = json.load(file)
-
-
-for verse in gita:
-
-    text = f"""
+# ---------------------------------------------------------------
+# Text for each verse
+# ---------------------------------------------------------------
+def gita_stored_text(verse):
+    # Same shape as before: passage_for_display() parses this template.
+    return f"""
     Bhagavad Gita
 
     Chapter {verse['chapter']}
@@ -142,27 +77,9 @@ for verse in gita:
     {verse['meaning']}
     """
 
-    documents.append(text)
 
-    metadata.append({
-        "religion": "Hinduism",
-        "book": "Bhagavad Gita",
-        "chapter": verse["chapter"],
-        "verse": verse["verse"]
-    })
-
-
-# -------------------------
-# Load Bible
-# -------------------------
-
-with open(BIBLE_PATH, "r", encoding="utf-8") as file:
-    bible = json.load(file)
-
-
-for verse in bible:
-
-    text = f"""
+def bible_stored_text(verse):
+    return f"""
     Bible
 
     Book:
@@ -178,97 +95,150 @@ for verse in bible:
     {verse['text']}
     """
 
-    documents.append(text)
 
-    metadata.append({
-        "religion": "Christianity",
-        "book": "Bible",
-        "reference": verse["reference"],
-        "chapter": verse["chapter"],
-        "verse": verse["verse"]
-    })
-
-
-print(
-    f"Total documents: {len(documents)}"
-)
+def gita_embed_text(verse, mode):
+    if mode == "template":
+        return gita_stored_text(verse)
+    # English translation only. The "meaning" field is Hindi, which an English
+    # embedding model reads as noise. It is only a fallback when the translation is empty.
+    translation = (verse.get("translation") or "").strip()
+    return translation or (verse.get("meaning") or "").strip()
 
 
-# Generate Dense Embeddings
-dense_embeddings = model.encode(
-    documents,
-    convert_to_numpy=True,
-    normalize_embeddings=True
-)
-
-# Generate Sparse (BM25) Embeddings
-sparse_embeddings = list(sparse_model.embed(documents))
+def bible_embed_text(verse, mode):
+    if mode == "template":
+        return bible_stored_text(verse)
+    return (verse.get("text") or "").strip()
 
 
+def load_records(mode):
+    """Return (stored_text, embed_text, metadata) for every verse."""
+    records = []
 
-
-# Upload embeddings to Qdrant
-
-batch_size = 500
-
-for start in range(0, len(dense_embeddings), batch_size):
-    batch_points = []
-    end = min(start + batch_size, len(dense_embeddings))
-
-    for i in range(start, end):
-        
-        # FastEmbed returns a SparseEmbedding object containing indices and values
-        sparse_vec = sparse_embeddings[i]
-
-        batch_points.append(
-            PointStruct(
-                id=str(uuid.uuid4()),
-                vector={
-                    "dense": dense_embeddings[i].tolist(),
-                    "sparse": models.SparseVector(
-                        indices=sparse_vec.indices.tolist(),
-                        values=sparse_vec.values.tolist()
-                    )
-                },
-                payload={
-                    "text": documents[i],
-                    **metadata[i]
-                }
+    with open(GITA_PATH, "r", encoding="utf-8") as file:
+        for verse in json.load(file):
+            stored = gita_stored_text(verse)
+            embed = gita_embed_text(verse, mode) or stored
+            records.append(
+                (
+                    stored,
+                    embed,
+                    {
+                        "religion": "Hinduism",
+                        "book": "Bhagavad Gita",
+                        "chapter": verse["chapter"],
+                        "verse": verse["verse"],
+                    },
+                )
             )
+
+    with open(BIBLE_PATH, "r", encoding="utf-8") as file:
+        for verse in json.load(file):
+            stored = bible_stored_text(verse)
+            embed = bible_embed_text(verse, mode) or stored
+            records.append(
+                (
+                    stored,
+                    embed,
+                    {
+                        "religion": "Christianity",
+                        "book": "Bible",
+                        "reference": verse["reference"],
+                        "chapter": verse["chapter"],
+                        "verse": verse["verse"],
+                    },
+                )
+            )
+
+    return records
+
+
+# ---------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------
+def main():
+    args = parse_args()
+
+    if args.collection == LIVE_COLLECTION and not args.overwrite_live:
+        raise SystemExit(
+            f"Refusing to rebuild the live collection '{LIVE_COLLECTION}'. "
+            "Use a new name such as mythverse_clean, or add --overwrite-live if you are sure."
         )
 
-    client.upsert(
-        collection_name=COLLECTION_NAME,
-        points=batch_points
+    client = QdrantClient(
+        url=os.getenv("QDRANT_URL"),
+        api_key=os.getenv("QDRANT_API_KEY"),
+        timeout=120,
     )
 
+    print(f"Collection : {args.collection}")
+    print(f"Dense model: {args.model}")
+    print(f"Embedded   : {args.text} text")
 
-print("Uploaded embeddings to Qdrant.")
+    dense_model = TextEmbedding(model_name=args.model)
+    sparse_model = SparseTextEmbedding(model_name="Qdrant/bm25")
 
+    size = len(next(iter(dense_model.embed(["size probe"]))))
+    print(f"Vector size: {size}")
 
-# Save documents
+    records = load_records(args.text)
+    print(f"Total verses: {len(records)}")
 
-with open(
-    DOCUMENTS_PATH,
-    "wb"
-) as file:
-    pickle.dump(
-        documents,
-        file
+    existing = [c.name for c in client.get_collections().collections]
+    if args.collection in existing:
+        client.delete_collection(collection_name=args.collection)
+        print("Existing collection deleted.")
+
+    client.create_collection(
+        collection_name=args.collection,
+        vectors_config={
+            "dense": models.VectorParams(size=size, distance=models.Distance.COSINE)
+        },
+        sparse_vectors_config={
+            "sparse": models.SparseVectorParams(
+                # IDF modifier lets BM25 weight rare words properly
+                modifier=models.Modifier.IDF,
+                index=models.SparseIndexParams(on_disk=False),
+            )
+        },
     )
 
+    for field in ("religion", "book"):
+        client.create_payload_index(
+            collection_name=args.collection,
+            field_name=field,
+            field_schema=models.PayloadSchemaType.KEYWORD,
+        )
+    print("Collection and payload indexes created.")
 
-# Save metadata
+    for start in range(0, len(records), BATCH_SIZE):
+        batch = records[start : start + BATCH_SIZE]
+        texts = [embed for _, embed, _ in batch]
 
-with open(
-    METADATA_PATH,
-    "wb"
-) as file:
-    pickle.dump(
-        metadata,
-        file
-    )
+        dense = list(dense_model.embed(texts))
+        sparse = list(sparse_model.embed(texts))
+
+        points = [
+            models.PointStruct(
+                id=str(uuid.uuid4()),
+                vector={
+                    "dense": dense[i].tolist(),
+                    "sparse": models.SparseVector(
+                        indices=sparse[i].indices.tolist(),
+                        values=sparse[i].values.tolist(),
+                    ),
+                },
+                payload={"text": batch[i][0], **batch[i][2]},
+            )
+            for i in range(len(batch))
+        ]
+
+        client.upsert(collection_name=args.collection, points=points)
+        print(f"Uploaded {min(start + BATCH_SIZE, len(records))}/{len(records)}", end="\r")
+
+    info = client.get_collection(args.collection)
+    print(f"\nDone. '{args.collection}' now holds {info.points_count} points.")
 
 
-print("MythVerse embeddings created successfully.")
-print(f"Indexed {len(documents)} documents.")
+if __name__ == "__main__":
+    main()

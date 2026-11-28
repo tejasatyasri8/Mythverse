@@ -26,7 +26,10 @@ MODEL_NAME = os.getenv("LLM_MODEL", "qwen/qwen3.6-27b")
 HYDE_MODEL = os.getenv("HYDE_MODEL", MODEL_NAME)
 
 LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "45"))
-
+# Which Qdrant collection to search, and which embedding model built its vectors.
+# They MUST match. Defaults keep the live app exactly as it is.
+QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "mythverse")
+DENSE_MODEL = os.getenv("DENSE_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 # ---------------------------------
 # Retrieval
 # ---------------------------------

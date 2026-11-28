@@ -17,7 +17,7 @@ Run from the backend/ folder:
 
 HyDE passages are cached in evaluation/results/hyde_cache.json so the LLM is
 called only once per question, no matter how many configurations you compare.
-Results are written to evaluation/results/latest.md and latest.json.
+Results are written to evaluation/results/<tag>.md and <tag>.json (default tag: latest).
 """
 
 import argparse
@@ -26,7 +26,7 @@ import re
 import time
 from pathlib import Path
 
-from app.config import HYDE_MODEL
+from app.config import DENSE_MODEL, HYDE_MODEL, QDRANT_COLLECTION
 from app.retriever.book_retriever import generate_hypothetical_document_strict, search_book
 
 EVAL_DIR = Path(__file__).resolve().parent
@@ -234,6 +234,16 @@ def main():
         help=f"comma separated, from: {', '.join(CONFIGS)}",
     )
     parser.add_argument("--limit", type=int, default=None, help="only use the first N questions")
+    parser.add_argument(
+        "--dataset",
+        default=None,
+        help="question file (default rag_dataset.json; use evaluation/rag_dataset_pooled.json for the widened labels)",
+    )
+    parser.add_argument(
+        "--tag",
+        default="latest",
+        help="name for the result files, e.g. --tag bge_pooled writes results/bge_pooled.md",
+    )
     args = parser.parse_args()
 
     names = [name.strip() for name in args.configs.split(",") if name.strip()]
@@ -241,7 +251,8 @@ def main():
     if unknown:
         parser.error(f"unknown config(s): {', '.join(unknown)}")
 
-    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+    dataset_path = Path(args.dataset) if args.dataset else DATASET_PATH
+    dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
     if args.limit:
         dataset = dataset[: args.limit]
 
@@ -254,17 +265,21 @@ def main():
 
     table = to_markdown(rows)
     uses_hyde = any(CONFIGS[name]["use_hyde"] for name in names)
-    note = f"HyDE model used for HyDE rows: {HYDE_MODEL}\n\n" if uses_hyde else ""
+    note = (
+        f"Collection: {QDRANT_COLLECTION} | embedding model: {DENSE_MODEL} | questions: {dataset_path.name}\n"
+    )
+    if uses_hyde:
+        note += f"HyDE model used for HyDE rows: {HYDE_MODEL}\n"
+    note += "\n"
 
     print("\n")
     print(f"MYTHVERSE RETRIEVAL EVALUATION ({len(dataset)} questions)")
-    if note:
-        print(note.strip())
+    print(note.strip())
     print(table)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    (RESULTS_DIR / "latest.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
-    (RESULTS_DIR / "latest.md").write_text(note + table + "\n", encoding="utf-8")
+    (RESULTS_DIR / f"{args.tag}.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    (RESULTS_DIR / f"{args.tag}.md").write_text(note + table + "\n", encoding="utf-8")
     print(f"\nSaved to {RESULTS_DIR}")
 
 

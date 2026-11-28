@@ -1,0 +1,266 @@
+Collection: mythverse | model: sentence-transformers/all-MiniLM-L6-v2 | mode: dense
+44 of 100 questions have no expected verse in the top 10
+
+Q5: What does the Bhagavad Gita say about desire?  [Bhagavad Gita]
+  expected: 2:62, 2:63, 3:37  ->  best expected verse: rank 12
+  got: Bhagavad Gita 18:27 | The worker who is attached to work and the fruits of work, desiring to enjoy those fruits, and who is greedy, always envious, impure, and moved by joy and sorrow, is said
+  got: Bhagavad Gita 16:12 | Bound by hundreds of desires, entangled in the net of delusion, addicted to sense enjoyment and attached to the gratification of their own lust, they descend into a helli
+  got: Bhagavad Gita 4:10 | Being freed from attachment, fear and anger, being fully absorbed in Me and taking refuge in Me, many, many persons in the past became purified by knowledge of Me – and t
+
+Q10: What does the Bhagavad Gita say about wisdom?  [Bhagavad Gita]
+  expected: 2:55, 2:56, 2:57  ->  best expected verse: rank 42
+  got: Bhagavad Gita 4:39 | A faithful man who is dedicated to transcendental knowledge and who subdues his senses is eligible to achieve such knowledge, and having achieved it he quickly attains th
+  got: Bhagavad Gita 4:38 | In this world, there is nothing so sublime and pure as transcendental knowledge. Such knowledge is the mature fruit of all mysticism. And one who has become accomplished 
+  got: Bhagavad Gita 4:28 | Having accepted strict vows, some become enlightened by sacrificing their possessions, and others by performing severe austerities, by practicing the yoga of eightfold my
+
+Q13: What does the Bhagavad Gita say about karma?  [Bhagavad Gita]
+  expected: 3:5, 3:8, 3:9  ->  best expected verse: rank 97
+  got: Bhagavad Gita 12:3 | Those who are attached to the unmanifested and impersonal feature of the Supreme, and who do not engage in devotional service, experience a greater difficulty in attainin
+  got: Bhagavad Gita 10:11 | To show them special mercy, I, dwelling in their hearts, destroy with the shining lamp of knowledge the darkness born of ignorance. Meaning: ।।10.11।। उनके ऊपर अनुग्रह कर
+  got: Bhagavad Gita 18:78 | Wherever there is Kṛṣṇa, the master of all mystics, and wherever there is Arjuna, the supreme archer, there will also certainly be opulence, victory, extraordinary power,
+
+Q16: What does the Bhagavad Gita say about death?  [Bhagavad Gita]
+  expected: 2:27, 2:20, 2:22  ->  best expected verse: rank 44
+  got: Bhagavad Gita 10:11 | To show them special mercy, I, dwelling in their hearts, destroy with the shining lamp of knowledge the darkness born of ignorance. Meaning: ।।10.11।। उनके ऊपर अनुग्रह कर
+  got: Bhagavad Gita 7:30 | Those in full consciousness of Me, who know Me, the Supreme Lord, to be the governing principle of the material manifestation, of the demigods, and of all methods of sacr
+  got: Bhagavad Gita 8:2 | Who is the Lord of sacrifice, and how does He live in the body, O Madhusūdana? And how can those engaged in devotional service know You at the time of death? Meaning: ।।8
+
+Q18: What does the Bhagavad Gita say about devotion to God?  [Bhagavad Gita]
+  expected: 9:22, 9:26, 12:6  ->  best expected verse: rank 32
+  got: Bhagavad Gita 12:13 | But those who completely dedicate all their activities to Me, regarding Me as the supreme goal, and meditate on Me with single-minded devotion, worshiping Me through the 
+  got: Bhagavad Gita 8:27 | Although the devotees know these two paths, O Arjuna, they are never bewildered. Therefore be always fixed in devotion. Meaning: ।।8.27।। हे पार्थ इन दो मार्गों को (तत्त्
+  got: Bhagavad Gita 12:3 | Those who are attached to the unmanifested and impersonal feature of the Supreme, and who do not engage in devotional service, experience a greater difficulty in attainin
+
+Q22: What does the Bhagavad Gita say about truth?  [Bhagavad Gita]
+  expected: 16:2, 17:15, 10:4  ->  best expected verse: rank 72
+  got: Bhagavad Gita 7:7 | O conqueror of wealth, there is no truth superior to Me. Everything rests upon Me, as pearls are strung on a thread. Meaning: ।।7.7।। हे धनंजय ! मुझसे श्रेष्ठ (परे) अन्य 
+  got: Bhagavad Gita 7:28 | Persons who have acted piously in previous lives and in this life and whose sinful actions are completely eradicated are freed from the dualities of delusion, and they en
+  got: Bhagavad Gita 10:38 | Among all means of suppressing lawlessness I am punishment, and of those who seek victory I am morality. Of secret things I am silence, and of the wise I am the wisdom. M
+
+Q23: What does the Bhagavad Gita say about forgiveness?  [Bhagavad Gita]
+  expected: 10:4, 12:13, 16:2  ->  best expected verse: rank 13
+  got: Bhagavad Gita 13:8 | Humility, pridelessness, nonviolence, tolerance, simplicity, approaching a bona fide spiritual master, cleanliness, steadiness and self-control; Meaning: ।।13.8।। अमानित्
+  got: Bhagavad Gita 10:11 | To show them special mercy, I, dwelling in their hearts, destroy with the shining lamp of knowledge the darkness born of ignorance. Meaning: ।।10.11।। उनके ऊपर अनुग्रह कर
+  got: Bhagavad Gita 17:5 | Those who undergo severe austerities and penances not recommended in the scriptures, performing them out of pride, egoism, lust, and attachment, are impelled by passion a
+
+Q24: What does the Bhagavad Gita say about discipline?  [Bhagavad Gita]
+  expected: 6:16, 6:17, 17:14  ->  best expected verse: rank 73
+  got: Bhagavad Gita 12:5 | For those whose minds are attached to the unmanifested, impersonal feature of the Supreme, advancement is very troublesome. To make progress in that discipline is always 
+  got: Bhagavad Gita 13:8 | Humility, pridelessness, nonviolence, tolerance, simplicity, approaching a bona fide spiritual master, cleanliness, steadiness and self-control; Meaning: ।।13.8।। अमानित्
+  got: Bhagavad Gita 2:47 | You have a right to perform your prescribed duty, but you are not entitled to the fruits of action. Never consider yourself the cause of the results of your activities, a
+
+Q28: What does the Bhagavad Gita say about suffering?  [Bhagavad Gita]
+  expected: 2:14, 2:15, 8:15  ->  best expected verse: rank 41
+  got: Bhagavad Gita 10:11 | To show them special mercy, I, dwelling in their hearts, destroy with the shining lamp of knowledge the darkness born of ignorance. Meaning: ।।10.11।। उनके ऊपर अनुग्रह कर
+  got: Bhagavad Gita 12:16 | My devotee who is not dependent on the ordinary course of activities, who is pure, expert, without cares, free from all pains, and not striving for some result, is very d
+  got: Bhagavad Gita 17:5 | Those who undergo severe austerities and penances not recommended in the scriptures, performing them out of pride, egoism, lust, and attachment, are impelled by passion a
+
+Q30: What does the Bhagavad Gita say about the three gunas?  [Bhagavad Gita]
+  expected: 14:5, 14:6, 14:7  ->  best expected verse: not in top 100
+  got: Bhagavad Gita 1:9 | There are many other heroes who are prepared to lay down their lives for my sake. All of them are well equipped with different kinds of weapons, and all are experienced i
+  got: Bhagavad Gita 10:24 | Of priests, O Arjuna, know Me to be the chief, Bṛhaspati. Of generals I am Kārttikeya, and of bodies of water I am the ocean. Meaning: ।।10.24।। हे पार्थ ! पुरोहितों में 
+  got: Bhagavad Gita 18:78 | Wherever there is Kṛṣṇa, the master of all mystics, and wherever there is Arjuna, the supreme archer, there will also certainly be opulence, victory, extraordinary power,
+
+Q31: What does the Bhagavad Gita say about sattva?  [Bhagavad Gita]
+  expected: 14:6, 17:8, 18:20  ->  best expected verse: not in top 100
+  got: Bhagavad Gita 3:30 | Therefore, O Arjuna, surrendering all your works unto Me, with full knowledge of Me, without desires for profit, with no claims to proprietorship, and free from lethargy,
+  got: Bhagavad Gita 16:14 | One who discourses on this confidential knowledge, to My devotees, shall be performing the highest form of loving service to Me, and with the understanding that this is M
+  got: Bhagavad Gita 12:7 | Of those who are devoted to Me and whose minds are fixed on Me, O son of Pṛthā, assuredly I am the swift deliverer from the ocean of birth and death. Meaning: ।।12.7।। हे
+
+Q32: What does the Bhagavad Gita say about rajas?  [Bhagavad Gita]
+  expected: 14:7, 14:12, 17:9  ->  best expected verse: not in top 100
+  got: Bhagavad Gita 10:24 | Of priests, O Arjuna, know Me to be the chief, Bṛhaspati. Of generals I am Kārttikeya, and of bodies of water I am the ocean. Meaning: ।।10.24।। हे पार्थ ! पुरोहितों में 
+  got: Bhagavad Gita 1:47 | Meaning: ।।1.47।।संजय ने कहा -- रणभूमि (संख्ये) में शोक से उद्विग्न मनवाला अर्जुन इस प्रकार कहकर बाणसहित धनुष को त्याग कर रथ के पिछले भाग में बैठ गया।
+  got: Bhagavad Gita 10:27 | Of horses know Me to be Uccaiḥśravā, produced during the churning of the ocean for nectar. Of lordly elephants I am Airāvata, and among men I am the monarch. Meaning: ।।1
+
+Q33: What does the Bhagavad Gita say about tamas?  [Bhagavad Gita]
+  expected: 14:8, 14:13, 17:10  ->  best expected verse: not in top 100
+  got: Bhagavad Gita 13:8 | Humility, pridelessness, nonviolence, tolerance, simplicity, approaching a bona fide spiritual master, cleanliness, steadiness and self-control; Meaning: ।।13.8।। अमानित्
+  got: Bhagavad Gita 16:14 | One who discourses on this confidential knowledge, to My devotees, shall be performing the highest form of loving service to Me, and with the understanding that this is M
+  got: Bhagavad Gita 10:24 | Of priests, O Arjuna, know Me to be the chief, Bṛhaspati. Of generals I am Kārttikeya, and of bodies of water I am the ocean. Meaning: ।।10.24।। हे पार्थ ! पुरोहितों में 
+
+Q35: What does the Bhagavad Gita say about liberation?  [Bhagavad Gita]
+  expected: 2:51, 5:24, 18:54  ->  best expected verse: rank 26
+  got: Bhagavad Gita 5:28 | One who is always in this state of consciousness, having become free from all material desires, fears, and anger, is certainly liberated. Meaning: ।।5.28।। जिस पुरुष की इ
+  got: Bhagavad Gita 14:25 | One who is equal to friends and enemies, who is equipoised in honor and dishonor, heat and cold, happiness and distress, fame and infamy, who is always free from contamin
+  got: Bhagavad Gita 5:26 | Those who are free from anger and all material desires, who are self-realized, self-disciplined and constantly endeavoring for perfection, are assured of liberation in th
+
+Q36: What does the Bhagavad Gita say about the nature of God?  [Bhagavad Gita]
+  expected: 7:7, 9:4, 10:8  ->  best expected verse: rank 13
+  got: Bhagavad Gita 16:2 | Nonviolence; truthfulness; freedom from anger; renunciation; tranquility; apathy toward sense objects; compassion for all living entities; freedom from covetousness; gent
+  got: Bhagavad Gita 10:15 | Indeed, You alone know Yourself by Your own internal potency, O Supreme Person, origin of all, Lord of all beings, God of gods, Lord of the universe! Meaning: ।।10.15।। ह
+  got: Bhagavad Gita 13:8 | Humility, pridelessness, nonviolence, tolerance, simplicity, approaching a bona fide spiritual master, cleanliness, steadiness and self-control; Meaning: ।।13.8।। अमानित्
+
+Q39: What does the Bhagavad Gita say about sacrifice?  [Bhagavad Gita]
+  expected: 3:9, 4:23, 9:27  ->  best expected verse: rank 18
+  got: Bhagavad Gita 4:30 | All these performers who know the meaning of sacrifice become cleansed of sinful reactions, and, having tasted the nectar of the results of sacrifices, they advance towar
+  got: Bhagavad Gita 4:33 | O chastiser of the enemy, the sacrifice performed in knowledge is better than the mere sacrifice of material possessions. After all, O son of Pṛthā, all sacrifices of wor
+  got: Bhagavad Gita 17:11 | Of sacrifices, the sacrifice performed according to the directions of scripture, as a matter of duty, by those who desire no reward, is of the nature of goodness. Meaning
+
+Q44: What does the Bhagavad Gita say about devotion and surrender?  [Bhagavad Gita]
+  expected: 12:6, 18:65, 18:66  ->  best expected verse: rank 39
+  got: Bhagavad Gita 4:11 | As all surrender unto Me, I reward them accordingly. Everyone follows My path in all respects, O son of Pṛthā. Meaning: ।।4.11।। जो मुझे जैसे भजते हैं, मैं उन पर वैसे ही 
+  got: Bhagavad Gita 18:68 | For one who explains this supreme secret to the devotees, pure devotional service is guaranteed, and at the end he will come back to Me. Meaning: ।।18.68।। जो पुरुष मुझसे
+  got: Bhagavad Gita 16:15 | Whatever I perform by way of sacrifices, austerities, or charitable activities, I do to this end and only this and am united to the manner in which they act. Meaning: ।।1
+
+Q46: What does the Bhagavad Gita say about remaining steady in success and failure?  [Bhagavad Gita]
+  expected: 2:38, 2:48, 2:50  ->  best expected verse: not in top 100
+  got: Bhagavad Gita 6:36 | For one whose mind is unbridled, self-realization is difficult work. But he whose mind is controlled and who strives by appropriate means is assured of success. That is M
+  got: Bhagavad Gita 4:20 | Abandoning all attachment to the results of his activities, ever satisfied and independent, he performs no fruitive action, although engaged in all kinds of undertakings.
+  got: Bhagavad Gita 12:5 | For those whose minds are attached to the unmanifested, impersonal feature of the Supreme, advancement is very troublesome. To make progress in that discipline is always 
+
+Q47: What does the Bhagavad Gita say about overcoming attachment?  [Bhagavad Gita]
+  expected: 2:47, 2:48, 3:30  ->  best expected verse: rank 30
+  got: Bhagavad Gita 3:25 | As the ignorant perform their duties with attachment to results, the learned may similarly act, but without attachment, for the sake of leading people on the right path. 
+  got: Bhagavad Gita 4:20 | Abandoning all attachment to the results of his activities, ever satisfied and independent, he performs no fruitive action, although engaged in all kinds of undertakings.
+  got: Bhagavad Gita 13:10 | Non-attachment to children, wife, home, and the rest, and evenmindedness amid desired and undesired events; Meaning: ।।13.10।। आसक्ति तथा पुत्र, पत्नी, गृह आदि में अनभिष्
+
+Q48: What does the Bhagavad Gita say about the characteristics of a wise person?  [Bhagavad Gita]
+  expected: 2:55, 2:56, 2:57  ->  best expected verse: rank 30
+  got: Bhagavad Gita 7:18 | All these devotees are undoubtedly magnanimous souls, but he who is situated in knowledge of Me I consider to be just like My own self. Being engaged in My transcendental
+  got: Bhagavad Gita 6:9 | A person is considered still further advanced when he regards honest well-wishers, affectionate benefactors, the neutral, mediators, the envious, friends and enemies, the
+  got: Bhagavad Gita 3:3 | The Supreme Personality of Godhead said: O sinless Arjuna, I have already explained that there are two classes of men who try to realize the self. Some are inclined to un
+
+Q50: What does the Bhagavad Gita say about the path to God?  [Bhagavad Gita]
+  expected: 8:22, 12:6, 18:66  ->  best expected verse: rank 94
+  got: Bhagavad Gita 16:22 | The man who has escaped these three gates of hell, O son of Kuntī, performs acts conducive to self-realization and thus gradually attains the supreme destination. Meaning
+  got: Bhagavad Gita 12:3 | Those who are attached to the unmanifested and impersonal feature of the Supreme, and who do not engage in devotional service, experience a greater difficulty in attainin
+  got: Bhagavad Gita 18:61 | The Supreme Lord is situated in everyone’s heart, O Arjuna, and is directing the wanderings of all living entities, who are seated as on a machine, made of the material e
+
+Q53: What does the Bible say about prayer?  [Bible]
+  expected: Matthew 6:6, Matthew 7:7, 1 Thessalonians 5:17, Philippians 4:6  ->  best expected verse: rank 41
+  got: Psalms 69:13 | But as for me, my prayer is unto thee, O LORD, in an acceptable time: O God, in the multitude of thy mercy hear me, in the truth of thy salvation.
+  got: Psalms 32:6 | For this shall every one that is godly pray unto thee in a time when thou mayest be found: surely in the floods of great waters they shall not come nigh unto him.
+  got: Acts 6:4 | But we will give ourselves continually to prayer, and to the ministry of the word.
+
+Q58: What does the Bible say about helping the poor?  [Bible]
+  expected: Proverbs 19:17, Proverbs 31:9, Matthew 25:35, Matthew 25:40  ->  best expected verse: rank 32
+  got: Psalms 72:12 | For he shall deliver the needy when he crieth; the poor also, and him that hath no helper.
+  got: Job 20:10 | His children shall seek to please the poor, and his hands shall restore their goods.
+  got: Psalms 40:17 | But I am poor and needy; yet the Lord thinketh upon me: thou art my help and my deliverer; make no tarrying, O my God.
+
+Q60: What does the Bible say about overcoming fear?  [Bible]
+  expected: Isaiah 41:10, Psalm 23:4, 2 Timothy 1:7, John 14:27  ->  best expected verse: rank 66
+  got: Psalms 34:11 | Come, ye children, hearken unto me: I will teach you the fear of the LORD.
+  got: Psalms 111:10 | The fear of the LORD is the beginning of wisdom: a good understanding have all they that do his commandments: his praise endureth for ever.
+  got: Psalms 34:9 | O fear the LORD, ye his saints: for there is no want to them that fear him.
+
+Q63: What does the Bible say about helping others?  [Bible]
+  expected: Galatians 6:2, Philippians 2:4, Hebrews 13:16, Matthew 25:40  ->  best expected verse: not in top 100
+  got: Isaiah 41:6 | They helped every one his neighbour; and every one said to his brother, Be of good courage.
+  got: 2 Corinthians 1:11 | Ye also helping together by prayer for us, that for the gift bestowed upon us by the means of many persons thanks may be given by many on our behalf.
+  got: Psalms 115:9 | O Israel, trust thou in the LORD: he is their help and their shield.
+
+Q64: What does the Bible say about honesty?  [Bible]
+  expected: Proverbs 12:22, Proverbs 19:1, Ephesians 4:25, Colossians 3:9  ->  best expected verse: rank 38
+  got: 2 Corinthians 4:2 | But have renounced the hidden things of dishonesty, not walking in craftiness, nor handling the word of God deceitfully; but by manifestation of the truth commending ours
+  got: Isaiah 59:4 | None calleth for justice, nor any pleadeth for truth: they trust in vanity, and speak lies; they conceive mischief, and bring forth iniquity.
+  got: Proverbs 19:22 | The desire of a man is his kindness: and a poor man is better than a liar.
+
+Q66: What does the Bible say about anxiety and worry?  [Bible]
+  expected: Philippians 4:6, Philippians 4:7, Matthew 6:25, 1 Peter 5:7  ->  best expected verse: not in top 100
+  got: Psalms 19:9 | The fear of the LORD is clean, enduring for ever: the judgments of the LORD are true and righteous altogether.
+  got: Psalms 115:11 | Ye that fear the LORD, trust in the LORD: he is their help and their shield.
+  got: Psalms 34:11 | Come, ye children, hearken unto me: I will teach you the fear of the LORD.
+
+Q71: What does the Bible say about trusting God during difficult times?  [Bible]
+  expected: Psalm 46:1, Isaiah 41:10, Psalm 55:22  ->  best expected verse: not in top 100
+  got: Psalms 118:8 | It is better to trust in the LORD than to put confidence in man.
+  got: Psalms 56:11 | In God have I put my trust: I will not be afraid what man can do unto me.
+  got: Psalms 37:5 | Commit thy way unto the LORD; trust also in him; and he shall bring it to pass.
+
+Q74: What does the Bible say about peace?  [Bible]
+  expected: John 14:27, Philippians 4:7, Isaiah 26:3  ->  best expected verse: rank 68
+  got: Psalms 35:20 | For they speak not peace: but they devise deceitful matters against them that are quiet in the land.
+  got: Psalms 120:7 | I am for peace: but when I speak, they are for war.
+  got: Romans 3:17 | And the way of peace have they not known:
+
+Q76: What does the Bible say about serving others?  [Bible]
+  expected: Galatians 5:13, Mark 10:45, 1 Peter 4:10  ->  best expected verse: rank 61
+  got: 1 Kings 12:7 | And they spake unto him, saying, If thou wilt be a servant unto this people this day, and wilt serve them, and answer them, and speak good words to them, then they will b
+  got: John 12:26 | If any man serve me, let him follow me; and where I am, there shall also my servant be: if any man serve me, him will my Father honour.
+  got: Exodus 12:26 | And it shall come to pass, when your children shall say unto you, What mean ye by this service?
+
+Q77: What does the Bible say about generosity?  [Bible]
+  expected: 2 Corinthians 9:6, 2 Corinthians 9:7, Proverbs 11:25  ->  best expected verse: rank 57
+  got: Luke 6:34 | And if ye lend to them of whom ye hope to receive, what thank have ye? for sinners also lend to sinners, to receive as much again.
+  got: Exodus 30:15 | The rich shall not give more, and the poor shall not give less than half a shekel, when they give an offering unto the LORD, to make an atonement for your souls.
+  got: Proverbs 22:7 | The rich ruleth over the poor, and the borrower is servant to the lender.
+
+Q78: What does the Bible say about helping those in need?  [Bible]
+  expected: Proverbs 19:17, Matthew 25:40, Hebrews 13:16  ->  best expected verse: not in top 100
+  got: Psalms 72:12 | For he shall deliver the needy when he crieth; the poor also, and him that hath no helper.
+  got: Psalms 115:9 | O Israel, trust thou in the LORD: he is their help and their shield.
+  got: Psalms 37:40 | And the LORD shall help them, and deliver them: he shall deliver them from the wicked, and save them, because they trust in him.
+
+Q79: What does the Bible say about treating others well?  [Bible]
+  expected: Matthew 7:12, Luke 6:31, Romans 12:10  ->  best expected verse: rank 28
+  got: 2 Chronicles 10:7 | And they spake unto him, saying, If thou be kind to this people, and please them, and speak good words to them, they will be thy servants for ever.
+  got: Proverbs 11:6 | The righteousness of the upright shall deliver them: but transgressors shall be taken in their own naughtiness.
+  got: Proverbs 28:21 | To have respect of persons is not good: for for a piece of bread that man will transgress.
+
+Q83: What does the Bible say about perseverance?  [Bible]
+  expected: Romans 5:3, Romans 5:4, James 1:12  ->  best expected verse: rank 52
+  got: Job 34:32 | That which I see not teach thou me: if I have done iniquity, I will do no more.
+  got: Job 36:12 | But if they obey not, they shall perish by the sword, and they shall die without knowledge.
+  got: Job 33:18 | He keepeth back his soul from the pit, and his life from perishing by the sword.
+
+Q84: What does the Bible say about endurance?  [Bible]
+  expected: Hebrews 12:1, James 1:3, Romans 5:3  ->  best expected verse: not in top 100
+  got: Psalms 104:31 | The glory of the LORD shall endure for ever: the LORD shall rejoice in his works.
+  got: Psalms 39:13 | O spare me, that I may recover strength, before I go hence, and be no more.
+  got: Psalms 102:12 | But thou, O LORD, shall endure for ever; and thy remembrance unto all generations.
+
+Q86: What does the Bible say about keeping God's commandments?  [Bible]
+  expected: John 14:15, 1 John 5:3, Ecclesiastes 12:13  ->  best expected verse: rank 18
+  got: Leviticus 22:31 | Therefore shall ye keep my commandments, and do them: I am the LORD.
+  got: Deuteronomy 27:1 | And Moses with the elders of Israel commanded the people, saying, Keep all the commandments which I command you this day.
+  got: Deuteronomy 7:11 | Thou shalt therefore keep the commandments, and the statutes, and the judgments, which I command thee this day, to do them.
+
+Q87: What does the Bible say about loving God?  [Bible]
+  expected: Matthew 22:37, Deuteronomy 6:5, 1 John 4:19  ->  best expected verse: rank 12
+  got: 1 John 4:8 | He that loveth not knoweth not God; for God is love.
+  got: 1 John 4:11 | Beloved, if God so loved us, we ought also to love one another.
+  got: John 5:42 | But I know you, that ye have not the love of God in you.
+
+Q89: What does the Bible say about compassion?  [Bible]
+  expected: Colossians 3:12, Ephesians 4:32, Luke 6:36  ->  best expected verse: not in top 100
+  got: Jude 1:22 | And of some have compassion, making a difference:
+  got: Romans 9:15 | For he saith to Moses, I will have mercy on whom I will have mercy, and I will have compassion on whom I will have compassion.
+  got: Hebrews 10:34 | For ye had compassion of me in my bonds, and took joyfully the spoiling of your goods, knowing in yourselves that ye have in heaven a better and an enduring substance.
+
+Q90: What does the Bible say about humility before God?  [Bible]
+  expected: James 4:6, James 4:10, 1 Peter 5:5  ->  best expected verse: rank 17
+  got: Proverbs 18:12 | Before destruction the heart of man is haughty, and before honour is humility.
+  got: Proverbs 15:33 | The fear of the LORD is the instruction of wisdom; and before honour is humility.
+  got: Psalms 37:11 | But the meek shall inherit the earth; and shall delight themselves in the abundance of peace.
+
+Q93: What does the Bible say about God's protection?  [Bible]
+  expected: Psalm 91:1, Psalm 91:2, Psalm 121:7  ->  best expected verse: rank 16
+  got: Psalms 59:9 | Because of his strength will I wait upon thee: for God is my defence.
+  got: Psalms 56:4 | In God I will praise his word, in God I have put my trust; I will not fear what flesh can do unto me.
+  got: Psalms 94:22 | But the LORD is my defence; and my God is the rock of my refuge.
+
+Q95: What does the Bible say about being truthful?  [Bible]
+  expected: Ephesians 4:25, Proverbs 12:22, Colossians 3:9  ->  best expected verse: rank 28
+  got: Proverbs 12:17 | He that speaketh truth sheweth forth righteousness: but a false witness deceit.
+  got: Psalms 119:30 | I have chosen the way of truth: thy judgments have I laid before me.
+  got: Psalms 119:43 | And take not the word of truth utterly out of my mouth; for I have hoped in thy judgments.
+
+Q96: What does the Bible say about controlling the tongue?  [Bible]
+  expected: James 1:19, James 3:5, Proverbs 21:23  ->  best expected verse: rank 12
+  got: James 3:6 | And the tongue is a fire, a world of iniquity: so is the tongue among our members, that it defileth the whole body, and setteth on fire the course of nature; and it is se
+  got: Psalms 78:36 | Nevertheless they did flatter him with their mouth, and they lied unto him with their tongues.
+  got: Proverbs 26:28 | A lying tongue hateth those that are afflicted by it; and a flattering mouth worketh ruin.
+
+Q99: What does the Bible say about material wealth?  [Bible]
+  expected: Matthew 6:19, Matthew 6:20, 1 Timothy 6:10  ->  best expected verse: not in top 100
+  got: Psalms 49:6 | They that trust in their wealth, and boast themselves in the multitude of their riches;
+  got: Proverbs 13:11 | Wealth gotten by vanity shall be diminished: but he that gathereth by labour shall increase.
+  got: Deuteronomy 8:17 | And thou say in thine heart, My power and the might of mine hand hath gotten me this wealth.
+
+Q100: What does the Bible say about forgiveness and reconciliation?  [Bible]
+  expected: Matthew 5:23, Matthew 5:24, Colossians 3:13  ->  best expected verse: rank 15
+  got: Ephesians 4:32 | And be ye kind one to another, tenderhearted, forgiving one another, even as God for Christ's sake hath forgiven you.
+  got: 2 Corinthians 5:19 | To wit, that God was in Christ, reconciling the world unto himself, not imputing their trespasses unto them; and hath committed unto us the word of reconciliation.
+  got: Matthew 18:35 | So likewise shall my heavenly Father do also unto you, if ye from your hearts forgive not every one his brother their trespasses.

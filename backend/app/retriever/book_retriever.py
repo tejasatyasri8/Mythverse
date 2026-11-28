@@ -3,8 +3,10 @@ import logging
 from qdrant_client import QdrantClient, models
 
 from app.config import (
+    DENSE_MODEL,
     HYDE_MODEL,
     QDRANT_API_KEY,
+    QDRANT_COLLECTION,
     QDRANT_URL,
     RERANK,
     RERANK_CANDIDATES,
@@ -22,7 +24,7 @@ from app.services.groq_client import client as llm_client
 
 logger = logging.getLogger(__name__)
 
-COLLECTION_NAME = "mythverse"
+COLLECTION_NAME = QDRANT_COLLECTION
 
 # How many candidates each retriever (dense / sparse) hands to the fusion step.
 PREFETCH_LIMIT = 50
@@ -39,17 +41,17 @@ _reranker = None
 def get_dense_model():
     global _dense_model
     if _dense_model is None:
-        # fastembed runs the SAME all-MiniLM-L6-v2 model through ONNX Runtime.
+        # fastembed runs the embedding model (DENSE_MODEL) through ONNX Runtime.
         # It needs no PyTorch, which keeps memory low enough for Render's free 512 MB tier.
         from fastembed import TextEmbedding
 
-        logger.info("Loading dense embedding model into memory...")
-        _dense_model = TextEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
+        logger.info("Loading dense embedding model %s into memory...", DENSE_MODEL)
+        _dense_model = TextEmbedding(model_name=DENSE_MODEL)
     return _dense_model
 
 
 def embed_dense(text: str) -> list[float]:
-    """384-dim normalized embedding of one text (matches the vectors stored in Qdrant)."""
+    """Normalized embedding of one text (same model as the vectors stored in Qdrant)."""
     return next(iter(get_dense_model().embed([text]))).tolist()
 
 

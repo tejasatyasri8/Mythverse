@@ -1,0 +1,24 @@
+[
+  {
+    "config": "dense",
+    "hyde_model": null,
+    "questions": 100,
+    "recall@1": 0.69,
+    "recall@3": 0.85,
+    "recall@5": 0.94,
+    "recall@10": 0.98,
+    "recall@100": 0.99,
+    "mrr": 0.794968253968254
+  },
+  {
+    "config": "hybrid",
+    "hyde_model": null,
+    "questions": 100,
+    "recall@1": 0.72,
+    "recall@3": 0.88,
+    "recall@5": 0.95,
+    "recall@10": 0.97,
+    "recall@100": 1.0,
+    "mrr": 0.8198101073762838
+  }
+]

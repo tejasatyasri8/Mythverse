@@ -82,12 +82,26 @@ HyDE rows use `qwen/qwen3.8-27b` to write the hypothetical passages.
 - Production therefore uses **dense search with HyDE off** (`USE_HYDE=false`, `RETRIEVAL_MODE=dense`). HyDE, hybrid and rerank are implemented behind settings and can be switched on without code changes.
 - Many questions are broad and have several valid verses, while the test accepts one expected verse, so absolute scores look low. This measures retrieval, not final answer quality.
 
+### Retrieval experiments
+
+I suspected the scores were too low, so I tested two ideas: embedding only the clean English text, and a stronger embedding model. Neither beat the baseline, so production keeps MiniLM with the original text.
+
+| Set-up | Strict labels: Recall@5 / MRR | Widened labels: Recall@5 / MRR |
+| --- | --- | --- |
+| MiniLM, original text (production) | 47% / 0.316 | 94% / 0.795 |
+| MiniLM, clean English text | 46% / 0.306 | 84% / 0.681 |
+| bge-small-en-v1.5, clean text | 36% / 0.237 | 67% / 0.495 |
+
+Strict labels accept the 3 or 4 hand-picked verses per question. Widened labels (`evaluation/rag_dataset_pooled.json`) add verses that an LLM judge approved from pooled search results. The judge is imperfect: a review of 20 approved verses found about 70% genuinely relevant. The widened numbers are therefore a secondary view and the strict labels remain the headline. Both views rank the three set-ups the same way. Looking at the misses showed that many were valid answers missing from the strict list, and that archaic wording ("be careful for nothing" meaning "do not worry") is a real weakness of the embedding model.
+
 Run it yourself:
 
 ```bash
 cd backend
-python -m evaluation.rag_evaluation              # all six set-ups
-python -m evaluation.rag_evaluation --limit 20   # quick smoke test
+python -m evaluation.rag_evaluation                       # all six set-ups, strict labels
+python -m evaluation.rag_evaluation --limit 20            # quick smoke test
+python -m evaluation.rag_evaluation --configs dense,hybrid --dataset evaluation/rag_dataset_pooled.json --tag pooled
+python -m evaluation.inspect_misses                       # list the questions that miss, with what was returned
 ```
 
 HyDE passages are cached per model name in `evaluation/results/hyde_cache.json`, and failed generations are retried and never cached as fake HyDE results.
@@ -115,7 +129,7 @@ mythverse/
 │   │   ├── embeddings/create_embeddings.py   # one-time indexing script
 │   │   ├── vectorstore/qdrant_setup.py
 │   │   └── database/            # SQLite chat history
-│   ├── evaluation/              # dataset and evaluation script
+│   ├── evaluation/              # questions, pooled labels, evaluation and analysis scripts
 │   ├── tests/                   # pytest
 │   ├── scripts/                 # download and convert scripture data
 │   ├── setup_cloud_indexes.py
@@ -129,6 +143,7 @@ mythverse/
         ├── services/api.ts      # the only file that calls the backend
         └── types/
 ```
+
 ## Data
 
 Two scriptures are indexed: 31,803 verses in total (701 Bhagavad Gita verses and 31,102 Bible verses).
@@ -149,7 +164,7 @@ The data is stored in the repo under `backend/data/`:
 
 1. `scripts/download_*.py` download the datasets with the Hugging Face `datasets` library.
 2. `scripts/convert_*.py` clean them into structured JSON. The Gita keeps Sanskrit, English translation, meaning, chapter and verse. The Bible keeps book, chapter, verse and text.
-3. `app/embeddings/create_embeddings.py` builds one searchable text per verse, creates a 384-dimension dense vector (all-MiniLM-L6-v2) and a BM25 sparse vector, and uploads both to the Qdrant collection `mythverse`. Each point carries `religion`, `book`, `chapter`, `verse`, `reference` and `text`.
+3. `app/embeddings/create_embeddings.py` builds one text per verse, creates a 384-dimension dense vector (all-MiniLM-L6-v2) and a BM25 sparse vector, and uploads both to the Qdrant collection `mythverse`. Each point carries `religion`, `book`, `chapter`, `verse`, `reference` and `text`.
 
 The processed files are enough to rebuild the index, so you normally only run `create_embeddings.py`.
 
@@ -168,12 +183,13 @@ pip install -r requirements-dev.txt
 cp .env.example .env             # then fill in the values below
 ```
 
-One-time data load into Qdrant (run in this order):
+One-time data load into Qdrant (builds the collection and its filter indexes):
 
 ```bash
-python -m app.embeddings.create_embeddings
-python setup_cloud_indexes.py
+python -m app.embeddings.create_embeddings --collection mythverse --overwrite-live
 ```
+
+`--overwrite-live` is required for the live collection name `mythverse`, as a safety guard. To try a different text or model without touching the live data, build a separate collection, for example `--collection mythverse_test --model BAAI/bge-small-en-v1.5`, then search it by setting `QDRANT_COLLECTION` and `DENSE_MODEL`.
 
 Start the server:
 
@@ -210,12 +226,14 @@ Open http://localhost:3000.
 | `RERANK` | `false` | Cross-encoder reranking (needs dev requirements) |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,https://mythverse-seven.vercel.app` | CORS allow-list |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Per-IP limit |
+| `QDRANT_COLLECTION` | `mythverse` (default) | Collection to search. Leave unset in production |
+| `DENSE_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` (default) | Must match the model that built the collection. Leave unset in production |
 
 **Frontend (`frontend/.env.local`)**
 
 | Variable | Example |
 | --- | --- |
-| NEXT_PUBLIC_API_URL | http://127.0.0.1:8000 when running locally, https://mythverse-backend.onrender.com in production |
+| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` locally, `https://mythverse-backend.onrender.com` in production |
 | `NEXTAUTH_URL` | `http://localhost:3000` |
 | `NEXTAUTH_SECRET` | a long random string |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from Google Cloud |
