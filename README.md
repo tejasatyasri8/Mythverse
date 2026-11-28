@@ -131,14 +131,25 @@ mythverse/
 ```
 ## Data
 
-Two scriptures are indexed, about 31,800 verses in total. The data is stored in the repo under `backend/data/`.
+Two scriptures are indexed: 31,803 verses in total (701 Bhagavad Gita verses and 31,102 Bible verses).
+
+| Scripture | Source | Records |
+| --- | --- | --- |
+| Bhagavad Gita | Hugging Face: [Voider22/bhagavad-gita-verses-sanskrit-translations](https://huggingface.co/datasets/Voider22/bhagavad-gita-verses-sanskrit-translations) | 701 |
+| Bible | Hugging Face: [DatadudeDev/Bible](https://huggingface.co/datasets/DatadudeDev/Bible) | 31,102 |
+
+The data is stored in the repo under `backend/data/`:
 
 | Scripture | Raw file | Processed file |
 | --- | --- | --- |
 | Bhagavad Gita | `data/hinduism/raw/gita.jsonl` | `data/hinduism/processed/bhagavad_gita.json` |
 | Bible | `data/christianity/raw/bible.csv` | `data/christianity/processed/bible.json` |
 
-**Pipeline:** `scripts/download_*.py` fetch the raw data, `scripts/convert_*.py` clean it into one JSON format (chapter, verse, text; the Gita also has Sanskrit, translation and meaning), and `app/embeddings/create_embeddings.py` turns each processed verse into a dense and a sparse vector and uploads it to Qdrant with `religion`, `book`, `chapter` and `verse` metadata.
+**Pipeline**
+
+1. `scripts/download_*.py` download the datasets with the Hugging Face `datasets` library.
+2. `scripts/convert_*.py` clean them into structured JSON. The Gita keeps Sanskrit, English translation, meaning, chapter and verse. The Bible keeps book, chapter, verse and text.
+3. `app/embeddings/create_embeddings.py` builds one searchable text per verse, creates a 384-dimension dense vector (all-MiniLM-L6-v2) and a BM25 sparse vector, and uploads both to the Qdrant collection `mythverse`. Each point carries `religion`, `book`, `chapter`, `verse`, `reference` and `text`.
 
 The processed files are enough to rebuild the index, so you normally only run `create_embeddings.py`.
 
@@ -204,7 +215,7 @@ Open http://localhost:3000.
 
 | Variable | Example |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` locally, the Render URL in production |
+| NEXT_PUBLIC_API_URL | http://127.0.0.1:8000 when running locally, https://mythverse-backend.onrender.com in production |
 | `NEXTAUTH_URL` | `http://localhost:3000` |
 | `NEXTAUTH_SECRET` | a long random string |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from Google Cloud |
